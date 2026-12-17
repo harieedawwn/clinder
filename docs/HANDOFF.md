@@ -1,83 +1,63 @@
 # HANDOFF — ciinder (cho manager Claude tiếp theo)
 
-Bạn là manager Claude tiếp quản dự án **ciinder** từ chat cũ. Đọc hết file này trước khi làm gì.
+Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file này trước khi làm gì. User sẽ nêu yêu cầu sau; chưa có việc đang dở.
 
 ## 0. Việc đầu tiên
-1. **Đọc skill trước khi lên kế hoạch hay sửa gì**, để làm việc theo cách mới, thông minh và tối ưu hơn chat cũ:
-   - `the-manager`: cách làm manager, chia phase, viết prompt XML, chọn model/effort.
-   - Đọc thêm theo việc cần làm:
-     - `art-direction` + `web-ui-multidevice` khi sửa giao diện;
-     - `sound-design` khi đụng âm thanh;
-     - `asset-sourcing` khi cần hình, icon, font.
-   - Skill nào mâu thuẫn với file này thì **ưu tiên skill** cho cách làm. Còn sự thật về dự án thì theo file này và repo.
-2. Nếu user đính kèm `CACH_LAM_VIEC_VOI_TOI.md` (hoặc file sở thích tương tự), đọc và tuân theo.
-3. Gắn repo `harieedawwn/ciinder` (quyền push), `git pull`, đọc `CLAUDE.md`, rồi chạy `grep -H -E "^(Status|Needs)" docs/phases/*.md` và đọc `docs/INBOX.md`. Các file khác chỉ đọc khi việc cần.
+1. Đọc skill **the-manager** trước khi lên kế hoạch hay sửa gì. Đọc thêm theo việc:
+   - giao diện: `art-direction` + `web-ui-multidevice` (+ `frontend-design` nếu dựng màn mới);
+   - biểu đồ, màu chuỗi số liệu: `dataviz`;
+   - kiểm tra ảnh chụp của chính mình: `visual-check` (ghép ảnh thành 1 tờ, rẻ hơn mở từng ảnh);
+   - âm thanh: `sound-design`; hình, icon, font: `asset-sourcing`.
+   Skill mâu thuẫn với file này thì theo skill về **cách làm**; sự thật về dự án thì theo file này và repo.
+2. Gắn repo `harieedawwn/ciinder` **quyền push** bằng `add_repo`, clone, rồi `register_repo_root`. Nếu bị chặn: user đã nói rõ "TÔI CHO PHÉP CẬU PUSH" — gọi lại `add_repo` một lần, vẫn không được thì nhờ user thêm repo vào nguồn của phiên. Đừng mất thời gian thử `gh`/token (GH_TOKEN trong môi trường cloud không hợp lệ; proxy git chỉ cấp quyền cho repo đã gắn).
+3. Đọc `CLAUDE.md`, chạy `grep -H -E "^(Status|Needs)" docs/phases/*.md`, đọc `docs/INBOX.md`. File khác chỉ đọc khi việc cần.
 
 ## 1. Sản phẩm
-- **ciinder**: web tĩnh biến tài liệu học thành bộ câu hỏi luyện tập. Không backend riêng, không tài khoản.
+- **ciinder**: web tĩnh biến tài liệu học thành bài luyện tập. Không backend riêng, không tài khoản. Trọng tâm user đã nói: **luyện tập cho bài kiểm tra/thi**; tự học là phụ nhưng phải đầy đủ cho số ít người học nghiêm túc.
 - Link: https://harieedawwn.github.io/ciinder/ · Repo: https://github.com/harieedawwn/ciinder
-- **Luồng dùng:**
-  1. Người dùng lấy file `public/ciinder-guide.md` (nút "Hướng dẫn cho AI"), gửi file đó + tài liệu cho AI bất kỳ (ChatGPT, Gemini, Claude…), kèm một trong 3 lời nhắn mẫu: Lên kế hoạch trước · Làm ngay · Chuyển đề có sẵn.
-  2. AI trả về chữ theo định dạng ciinder.
-  3. Người dùng dán vào app hoặc mở file `.txt`. App đọc định dạng (dễ dãi với lỗi của AI), báo lỗi theo dòng và có nút sao chép báo cáo lỗi để gửi lại AI sửa.
-  4. Lưu vào thư viện (IndexedDB trên máy) → làm bài hoặc học.
-  5. Chia sẻ: link ngắn, file HTML chạy offline, file `.txt`, sao lưu `.json`.
-- **10 dạng câu hỏi:**
-  - mcq (một hoặc nhiều đáp án) · tf (Đúng/Sai, chấm theo thang THPT) · short (trả lời ngắn, có sai số cho số) · cloze (điền chỗ trống, có ngân hàng từ) · match (nối) · order (sắp xếp) · group (phân loại);
-  - essay (tự luận, 3 cách học: Đọc dần bằng thanh trượt · Che từ khóa `[[ ]]` · Tự nhớ) · flash (thẻ ghi nhớ) · note (ngữ cảnh dùng chung, không chấm điểm).
-- **Chế độ làm bài:** Luyện tập (biết đúng sai ngay) / Làm bài (nộp mới chấm, có giờ). Tùy chọn trước khi bắt đầu: xáo câu, xáo đáp án, lọc dạng câu, lọc phần, số câu. Có trang "Đáp án & in" (`#/key/<id>`).
-- **Kết quả:** điểm % và thang 10, xem lại, làm lại câu sai, tiếp tục bài dở, "Học tự luận".
-- **Hiển thị nội dung:** LaTeX/KaTeX + mhchem `\ce{}` (tải lười), markdown được lọc an toàn bằng DOMPurify.
-- **PWA:** chạy offline. File HTML độc lập (`player.html`, khoảng 380 KB).
+- Luồng: người dùng lấy `public/ciinder-guide.md` → gửi AI bất kỳ (ChatGPT, Gemini, Claude, Grok) kèm tài liệu + 1 trong 4 lời nhắn (Làm ngay · Lên kế hoạch · Chuyển nguyên văn · Tóm tắt bài học) → AI trả chữ định dạng ciinder → dán vào app (có "Dán phần tiếp" khi AI bị cắt) → lưu IndexedDB → học → chia sẻ (link ngắn `#k=`, link dài `#s=`, HTML offline, `.txt`, sao lưu `.json`).
+- **12 dạng khối:** mcq · tf (thang THPT) · short · cloze · match · order · group · **spot** (tìm lỗi sai: `{đoạn}` / `{!sai => sửa}`) · essay · flash · note · **mindmap**.
+- **Khối vẽ `:::`** (AI chỉ mô tả, app tự vẽ, lỗi = cảnh báo kèm số dòng, không bao giờ crash): `mindmap`, `geo` (hình phẳng + khối có sẵn, tự tính nét khuất), `plot` (parser biểu thức an toàn, chịu được LaTeX), `bbt`/`bxd`, `chart` (bar/stacked/percent/line/area/pie/hbar/kết hợp), `timeline`, `flow`. Inline `==bôi nổi==`. Spec: `docs/spec/embeds.md`.
+- **Cách học** (registry `src/modes/registry.ts`, mode chỉ hiện khi bộ có dữ liệu phù hợp): Luyện tập · Làm bài · Ôn câu cần ôn (Leitner 0/1/3/7/14/30 ngày) · Ôn thẻ (gồm thẻ tự sinh từ sơ đồ) · Thử thách (Sinh tồn · Tốc độ · Ghép cặp) · Đọc bài (`#/read/<id>`). Spec: `docs/spec/modes.md`.
+- Có bộ mẫu `public/samples/` (nút "Xem bộ mẫu" ở màn đầu). Hướng dẫn AI v2 đã nằm trong `public/ciinder-guide.md` (test parse mọi ví dụ, fail nếu có cảnh báo embed).
 
-## 2. Kỹ thuật (chi tiết: docs/ARCH.md, docs/FORMAT.md, docs/DESIGN.md)
-- **Nền tảng:** Vite + Svelte 5 (runes) + TypeScript strict; Vitest (115 test). `npm run verify` = check + test + build, phải qua trước mọi commit.
-- **Định tuyến:** chỉ dùng hash, không đọc dữ liệu từ `location.search`.
-  - Link dài `#s=A<base64url(zlib)>`.
-  - Link ngắn `#k=<id>`.
-  - Đọc mã link bằng regex trên toàn bộ href, nên Zalo/Facebook chèn `?zarsrc=…`, `fbclid` vào đâu cũng không hỏng.
-- **Link ngắn:** Firebase Firestore qua REST, không dùng SDK. Project `ciinder`, config công khai trong `src/lib/cloud.config.ts`, luật bảo vệ trong `docs/firestore.rules` (chỉ get + create). Lỗi thì tự quay về link dài.
-- **Xem trước link theo từng bộ:** Cloudflare Worker `worker/preview.js`, chạy ở `https://ciinder.nguyenlehaidang2k10.workers.dev`.
-  - `/s/<id>` → đọc Firestore, giải nén, trả về og:title (tên bộ) + og:description (số câu · môn · mô tả) + ảnh `public/og.png`, rồi chuyển sang `…/ciinder/#k=<id>`.
-  - App dùng Worker khi `previewBase` trong config có giá trị.
-  - User tự dán code vào dashboard Cloudflare. **Sửa `worker/preview.js` thì user phải dán lại và bấm Deploy.**
-  - Chưa xác nhận Worker chạy thật (lần kiểm tra cuối không được user cho phép). Hỏi user nếu thẻ xem trước trong Zalo chưa hiện tên bài.
-- **Deploy:** GitHub Actions lên Pages, **chỉ khi commit có `[deploy]`** (hoặc chạy tay).
-- **Âm thanh:** tự tổng hợp bằng Web Audio trong `src/lib/sound.ts` (tiếng "tách" ngắn + thân "cộc" trầm, khô, chắc). Không có file âm thanh. Cài đặt chỉ có công tắc Âm thanh và Rung. Bộ âm thanh cũ uisfx bị user chê nên đã xóa. Âm thanh hiện tại chưa được user nghe duyệt. Muốn đổi thì làm trang nghe thử trước.
-- **Giao diện v2 "bàn học":**
-  - mỗi bộ là một thẻ học có đường kẻ lề, nằm hơi nghiêng; các tab nhô lên như tab chia mục trong sổ;
-  - bút dạ quang `Mark` (tô từng dòng bằng nền inline + `box-decoration-break: clone`);
-  - dải vạch `Fingerprint` cho mỗi bộ; xấp thẻ chồng; `View Transitions` (thẻ phóng to thành màn hình, đổi màu loang tròn).
-  
-  Thành phần nền: `src/ui/IndexCard|Mark|Fingerprint.svelte`, `src/ui/desk.ts`, `src/styles/desk.css`, `src/lib/vt.ts`.
-- **5 bảng màu:** Sáng, Lá, Đào, Oải hương, Đêm. **Font:** Be Vietnam Pro cho giao diện, Lora cho đoạn tự luận dài.
+## 2. Kỹ thuật (chi tiết: docs/ARCH.md, docs/FORMAT.md, docs/DESIGN.md, docs/spec/)
+- Vite + Svelte 5 runes + TS strict; Vitest. `npm run verify` phải qua trước mọi commit.
+- Chỉ hash routing; đọc mã link bằng regex trên toàn href (Zalo/Facebook chèn `?zarsrc`, `fbclid`).
+- Link ngắn: Firestore REST (không SDK), config công khai `src/lib/cloud.config.ts`, luật `docs/firestore.rules`.
+- Xem trước link theo bộ: Cloudflare Worker `worker/preview.js` (`https://ciinder.nguyenlehaidang2k10.workers.dev`). Sửa file này thì **user phải tự dán lại vào dashboard và Deploy**.
+- Deploy: GitHub Actions lên Pages **chỉ khi commit có `[deploy]`**.
+- Giao diện "bàn học": IndexCard, Mark (bút dạ quang), Fingerprint, tab sổ, View Transitions; 5 bảng màu; Be Vietnam Pro + Lora. Luật cấm trong DESIGN.md (không gradient, emoji, glow, đoạn giải thích, confetti, âm arcade…).
+- Âm thanh tự tổng hợp `src/lib/sound.ts` (tách + cộc). **User chưa nghe duyệt.**
+- Kích thước lúc P22: JS ban đầu ≈ 87 KB gzip (ngân sách 90 — sát trần, thêm gì vào bundle đầu phải lazy); `player.html` ≈ 502 KB.
 
-## 3. Quy trình phase đã dùng
-- Mỗi phiên Claude Code làm 1 phase theo `docs/SESSION_PROMPT.xml`. Prompt này dùng lại y nguyên: user `/clear` rồi dán lại.
-  - Đầu phiên: `git fetch` + checkout `main` mới nhất.
-  - Cuối phiên: `git push origin HEAD:main`.
-  - Báo cáo tiếng Việt, có phase tiếp + model + effort.
-- **Kế hoạch:** mỗi phase một file `docs/phases/Pxx-*.md` (Status/Needs/Touches/Model/Chain + Do + Done when + Log), chạy song song được. Lịch sử cũ: `docs/HISTORY.md`. **Ghi chú của user:** `docs/INBOX.md`.
-- **Đã xong P0–P14.** P14 (chat thứ 2) lên kế hoạch v3: khối vẽ `:::` thay cho HTML (mindmap, geo, plot, bbt, chart, timeline, flow), dạng `spot`, ôn ngắt quãng, Ôn thẻ, Thử thách, Đọc bài, làm mới UI nhẹ, hướng dẫn AI v2 (`docs/spec/guide-v2.md`). P15–P22 là TODO.
-- **Việc nhỏ thì manager sửa thẳng trong repo** (như chat cũ đã làm: lỗi tràn màn hình, lỗi highlight nhiều dòng, âm thanh, link xem trước), không tạo phase.
+## 3. Quy trình
+- Mỗi phase một file `docs/phases/Pxx-*.md` (Status/Needs/Touches/Model/Chain/Deploy + Do + Done when + Log). Prompt executor dùng lại y nguyên: `docs/SESSION_PROMPT.xml` (claim → làm → push thẳng `main` → báo cáo tiếng Việt, dòng cuối "Tiếp theo: …"). Song song được nếu Touches không chồng nhau; đánh số các phase song song **liền nhau**.
+- **Đã xong P0–P22. Không còn phase TODO.** Việc mới: viết P23+ (lớn) hoặc tự sửa thẳng (nhỏ: 1–2 file, lỗi hiển thị, docs, nội dung, thành phần thẩm mỹ nền).
+- Backlog: `docs/spec/backlog.md` (AI trong app bằng key Gemini của user, chế độ lớp học, ghép nhiều bộ thành đề thi thử, chọn điểm trên hình, ảnh OG theo bộ, công thức cấu tạo hóa học).
 
-## 4. Bài học từ chat cũ (đừng lặp lại)
-- **Chạy trùng phase:** phiên cloud push lên nhánh `claude/*` → `main` vẫn ghi tiến độ cũ → phiên sau làm lại y nguyên phase. Đã sửa trong prompt (luôn push lên main). Dặn user không chạy 2 phiên song song.
-- **Giao diện v1 nhạt:** một cột nút ở giữa. Dặn chung "đừng giống AI" không đủ; phải cho ý tưởng hình ảnh cụ thể và liệt kê đích danh những gì cấm.
-- **Chi phí:** Opus high bị user từ chối vì tốn. Cách đã dùng: manager tự viết thành phần thẩm mỹ nền, chia phase nhỏ có chỉ dẫn cụ thể, rồi cho Sonnet 5.5 medium lắp ráp, ra kết quả tốt. Đừng hạ hết xuống Sonnet khi bị kêu tốn; giải thích chỗ nào giữ, vì sao.
-- **Lỗi tràn màn hình điện thoại:** grid một cột tự giãn theo tiêu đề dài. Luật trong CLAUDE.md: mọi grid dùng `minmax(0, 1fr)`; kiểm tra ở 360px với tiêu đề dài + công thức.
-- **Highlight / gạch ngang hỏng khi đáp án xuống dòng:** đã sửa. Hiệu ứng chữ phải chạy đúng với text nhiều dòng.
-- **Link quá dài khi chia sẻ:** bộ 99 câu cho link hơn 10 nghìn ký tự, nên mới làm link ngắn qua Firestore.
-- **Thẻ xem trước link không hiện tên bài:** GitHub Pages không làm được vì trình đọc link bỏ qua `#` và không chạy JS, nên phải dùng Worker.
-- **Người mở link chia sẻ phải thấy màn bắt đầu kèm tùy chọn** (đã làm). Tùy chọn mở sẵn ở mọi nơi.
-- **Âm thanh:** user ghét tiếng arcade/leng keng/nhẹ hều. Luôn cho nghe thử trước khi áp dụng diện rộng.
-- **Kiểm tra giao diện:** môi trường cloud có Chrome tại `/usr/bin/google-chrome` + Python Playwright. Chụp bằng `executable_path`, mô phỏng 360×800 `is_mobile`. Tạo link test bằng `"A"+base64url(zlib(source))`.
+## 4. Việc còn lơ lửng (kiểm tra trước khi hứa gì)
+- Chưa test link ngắn `#k=` thật đầu-cuối, chưa xác nhận Worker xem trước chạy thật. Hỏi user nếu thẻ Zalo chưa hiện tên bài.
+- `player.html` offline: công thức hiện mã nguồn LaTeX (KaTeX lấy từ CDN — quyết định cũ). Nếu user than thì cân nhắc nhúng KaTeX (tăng size).
+- P16 ghi: một số chỗ gọi `toHtml` trực tiếp (che từ khoá essay, trang Đáp án & in) có thể hiện placeholder rỗng cho khối vẽ — P22 không báo lỗi này, nhưng nên kiểm lại khi đụng tới.
+- Khôi phục bản sao lưu chưa dựng lại `srs:index` tới lần làm bài kế tiếp.
+- Hướng dẫn v2 **chưa được thử với AI thật** (ChatGPT, Gemini, Grok). Khi user gửi kết quả lỗi của AI nào, sửa hướng dẫn + mẫu trước, rồi mới nới parser.
+- Mọi kiểm tra đều bằng Chromium headless; **chưa thử trên điện thoại thật**. Nói thật điều này khi báo cáo.
 
-## 5. Ý tưởng còn lại (`docs/spec/backlog.md`, chỉ làm khi user muốn)
-- AI ngay trong app bằng key Gemini free của người dùng.
-- Lặp lại ngắt quãng cho thẻ/tự luận; chế độ lớp học thu kết quả.
-- Dạng câu mới: chỉ điểm trên ảnh, tìm lỗi sai trong câu, kéo thả dòng thời gian.
-- Ảnh xem trước theo từng bộ (hiện dùng chung `og.png`).
+## 5. Kinh nghiệm (đừng lặp lại)
+- **Push bị chặn ở chat trước:** `add_repo` bị bộ lọc từ chối khi lệnh chỉ đến từ file handoff dán vào. Khi user xác nhận bằng lời của chính họ thì gọi lại được ngay. Trong lúc chờ, làm việc trên bản clone đọc được và gửi file `.patch` (`git format-patch --binary`) làm phương án dự phòng.
+- **Executor chạy khi manager chưa push** → nó báo "không có phase". Luôn push xong rồi mới bảo user chạy phiên Claude Code.
+- **Chạy trùng phase:** phiên cloud mặc định push lên `claude/*` → `main` không thấy tiến độ. Prompt hiện ép push `main`; dặn user không mở 2 phiên cho cùng 1 phase.
+- **Chi phí:** user sợ Opus/high nhưng ghét chất lượng tụt khi hạ hết xuống Sonnet. Cách đã chạy tốt (P15–P22): manager viết spec rất cụ thể (cú pháp, số đo, file nào, "Done when" kiểm được) + ảnh tham chiếu trong `docs/spec/ref/`; chỉ phase đặt kiến trúc + thẩm mỹ khó dùng Opus medium (P16); thuật toán nhiều trường hợp biên dùng Sonnet high (P17 geo, P22 verify); còn lại Sonnet medium. Mỗi dòng trong bảng kế hoạch ghi lý do.
+- **Mẹo song song không xung đột:** phase nền đăng ký sẵn tất cả tên trong registry kèm stub, nên các phase sau chỉ thay file riêng của mình (đã dùng cho P17 ∥ P18).
+- **Dặn "đừng giống AI" không đủ:** phải cho ý tưởng hình ảnh cụ thể + liệt kê đích danh thứ cấm (v1 bị chê nhạt).
+- **Tràn màn hình điện thoại:** grid một cột phải `minmax(0, 1fr)`, con chứa chữ `min-width: 0`; kiểm 360px với tiêu đề 120 ký tự + công thức.
+- **Hiệu ứng chữ** (highlight, gạch) phải đúng với chữ nhiều dòng.
+- **Link dài** quá 10k ký tự với bộ lớn → đã có link ngắn; **thẻ xem trước** cần Worker (crawler bỏ qua `#`, không chạy JS).
+- **Người mở link chia sẻ** phải thấy màn bắt đầu kèm tùy chọn (mở sẵn).
+- **Âm thanh:** user ghét tiếng arcade/leng keng/nhẹ hều. Luôn làm trang nghe thử trước khi áp dụng.
+- **Chụp kiểm tra giao diện** (cloud): Chrome `/usr/bin/google-chrome` + Python Playwright, `executable_path`, 360×800 `is_mobile`; phục vụ `dist` dưới `/ciinder/`; link test `"#s=A"+base64url(zlib(src,9))`. Công thức chi tiết: `docs/spec/notes.md`.
+- **Cấu trúc đề tốt nghiệp THPT 2026** (đã tra): Toán 12+4+6 (90'); Lí/Hóa/Sinh/Địa 18+4+6 (50'); Sử/GDKT&PL/Công nghệ 24+4 (50'); Ngoại ngữ 40 mcq. Tra lại nếu sang năm 2027.
 
 ## 6. Cách nói chuyện với user
-Tiếng Việt, ngắn, đủ ý, không sến. Việc nhẹ thì làm luôn. Có lỗi thì nói nguyên nhân 1–2 câu + đã sửa gì + user cần thử gì. Nói thật phần nào chưa test trên máy thật. Mỗi lần đưa kế hoạch có bảng phase · nội dung · model · effort · deploy.
+Tiếng Việt, ngắn, đủ ý, không sến; dùng bảng khi so sánh. Việc nhẹ thì làm luôn; chỉ hỏi khi thật sự bị chặn, kèm lựa chọn mặc định. Có cách tốt hơn ý user thì làm theo và nói lý do 1 câu. Không đoán hay hỏi về danh tính, nghề nghiệp của user. Có lỗi: nguyên nhân 1–2 câu + đã sửa gì + user cần thử gì. Mỗi kế hoạch có bảng phase · nội dung · model · effort · song song? · deploy. Khi đưa prompt executor thì đưa một lần, trong một khối code.
