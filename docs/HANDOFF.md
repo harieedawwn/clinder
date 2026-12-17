@@ -1,6 +1,6 @@
-# HANDOFF — ciinder (cho manager Claude tiếp theo)
+# HANDOFF — clinder (cho manager Claude tiếp theo)
 
-Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file này trước khi làm gì. User sẽ nêu yêu cầu sau; chưa có việc đang dở.
+Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file này trước khi làm gì. User sẽ nêu yêu cầu sau; chưa có việc đang dở.
 
 ## 0. Việc đầu tiên
 1. Đọc skill **the-manager** trước khi lên kế hoạch hay sửa gì. Đọc thêm theo việc:
@@ -9,23 +9,23 @@ Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file n
    - kiểm tra ảnh chụp của chính mình: `visual-check` (ghép ảnh thành 1 tờ, rẻ hơn mở từng ảnh);
    - âm thanh: `sound-design`; hình, icon, font: `asset-sourcing`.
    Skill mâu thuẫn với file này thì theo skill về **cách làm**; sự thật về dự án thì theo file này và repo.
-2. Gắn repo `harieedawwn/ciinder` **quyền push** bằng `add_repo`, clone, rồi `register_repo_root`. Nếu bị chặn: user đã nói rõ "TÔI CHO PHÉP CẬU PUSH" — gọi lại `add_repo` một lần, vẫn không được thì nhờ user thêm repo vào nguồn của phiên. Đừng mất thời gian thử `gh`/token (GH_TOKEN trong môi trường cloud không hợp lệ; proxy git chỉ cấp quyền cho repo đã gắn).
+2. Gắn repo `harieedawwn/clinder` **quyền push** bằng `add_repo`, clone, rồi `register_repo_root`. Nếu bị chặn: user đã nói rõ "TÔI CHO PHÉP CẬU PUSH" — gọi lại `add_repo` một lần, vẫn không được thì nhờ user thêm repo vào nguồn của phiên. Đừng mất thời gian thử `gh`/token (GH_TOKEN trong môi trường cloud không hợp lệ; proxy git chỉ cấp quyền cho repo đã gắn).
 3. Đọc `CLAUDE.md`, chạy `grep -H -E "^(Status|Needs)" docs/phases/*.md`, đọc `docs/INBOX.md`. File khác chỉ đọc khi việc cần.
 
 ## 1. Sản phẩm
-- **ciinder**: web tĩnh biến tài liệu học thành bài luyện tập. Không backend riêng, không tài khoản. Trọng tâm user đã nói: **luyện tập cho bài kiểm tra/thi**; tự học là phụ nhưng phải đầy đủ cho số ít người học nghiêm túc.
-- Link: https://harieedawwn.github.io/ciinder/ · Repo: https://github.com/harieedawwn/ciinder
-- Luồng: người dùng lấy `public/ciinder-guide.md` → gửi AI bất kỳ (ChatGPT, Gemini, Claude, Grok) kèm tài liệu + 1 trong 4 lời nhắn (Làm ngay · Lên kế hoạch · Chuyển nguyên văn · Tóm tắt bài học) → AI trả chữ định dạng ciinder → dán vào app (có "Dán phần tiếp" khi AI bị cắt) → lưu IndexedDB → học → chia sẻ (link ngắn `#k=`, link dài `#s=`, HTML offline, `.txt`, sao lưu `.json`).
+- **clinder**: web tĩnh biến tài liệu học thành bài luyện tập. Không backend riêng, không tài khoản. Trọng tâm user đã nói: **luyện tập cho bài kiểm tra/thi**; tự học là phụ nhưng phải đầy đủ cho số ít người học nghiêm túc.
+- Link: https://harieedawwn.github.io/clinder/ · Repo: https://github.com/harieedawwn/clinder
+- Luồng: người dùng lấy `public/clinder-guide.md` → gửi AI bất kỳ (ChatGPT, Gemini, Claude, Grok) kèm tài liệu + 1 trong 4 lời nhắn (Làm ngay · Lên kế hoạch · Chuyển nguyên văn · Tóm tắt bài học) → AI trả chữ định dạng clinder → dán vào app (có "Dán phần tiếp" khi AI bị cắt) → lưu IndexedDB → học → chia sẻ (link ngắn `#k=`, link dài `#s=`, HTML offline, `.txt`, sao lưu `.json`).
 - **12 dạng khối:** mcq · tf (thang THPT) · short · cloze · match · order · group · **spot** (tìm lỗi sai: `{đoạn}` / `{!sai => sửa}`) · essay · flash · note · **mindmap**.
 - **Khối vẽ `:::`** (AI chỉ mô tả, app tự vẽ, lỗi = cảnh báo kèm số dòng, không bao giờ crash): `mindmap`, `geo` (hình phẳng + khối có sẵn, tự tính nét khuất), `plot` (parser biểu thức an toàn, chịu được LaTeX), `bbt`/`bxd`, `chart` (bar/stacked/percent/line/area/pie/hbar/kết hợp), `timeline`, `flow`. Inline `==bôi nổi==`. Spec: `docs/spec/embeds.md`.
 - **Cách học** (registry `src/modes/registry.ts`, mode chỉ hiện khi bộ có dữ liệu phù hợp): Luyện tập · Làm bài · Ôn câu cần ôn (Leitner 0/1/3/7/14/30 ngày) · Ôn thẻ (gồm thẻ tự sinh từ sơ đồ) · Thử thách (Sinh tồn · Tốc độ · Ghép cặp) · Đọc bài (`#/read/<id>`). Spec: `docs/spec/modes.md`.
-- Có bộ mẫu `public/samples/` (nút "Xem bộ mẫu" ở màn đầu). Hướng dẫn AI v2 đã nằm trong `public/ciinder-guide.md` (test parse mọi ví dụ, fail nếu có cảnh báo embed).
+- Có bộ mẫu `public/samples/` (nút "Xem bộ mẫu" ở màn đầu). Hướng dẫn AI v2 đã nằm trong `public/clinder-guide.md` (test parse mọi ví dụ, fail nếu có cảnh báo embed).
 
 ## 2. Kỹ thuật (chi tiết: docs/ARCH.md, docs/FORMAT.md, docs/DESIGN.md, docs/spec/)
 - Vite + Svelte 5 runes + TS strict; Vitest. `npm run verify` phải qua trước mọi commit.
 - Chỉ hash routing; đọc mã link bằng regex trên toàn href (Zalo/Facebook chèn `?zarsrc`, `fbclid`).
 - Link ngắn: Firestore REST (không SDK), config công khai `src/lib/cloud.config.ts`, luật `docs/firestore.rules`.
-- Xem trước link theo bộ: Cloudflare Worker `worker/preview.js` (`https://ciinder.nguyenlehaidang2k10.workers.dev`). Sửa file này thì **user phải tự dán lại vào dashboard và Deploy**.
+- Xem trước link theo bộ: Cloudflare Worker `worker/preview.js` (`https://clinder.nguyenlehaidang2k10.workers.dev`). Sửa file này thì **user phải tự dán lại vào dashboard và Deploy**.
 - Deploy: GitHub Actions lên Pages **chỉ khi commit có `[deploy]`**.
 - Giao diện "bàn học": IndexCard, Mark (bút dạ quang), Fingerprint, tab sổ, View Transitions; 5 bảng màu; Be Vietnam Pro + Lora. Luật cấm trong DESIGN.md (không gradient, emoji, glow, đoạn giải thích, confetti, âm arcade…).
 - Âm thanh tự tổng hợp `src/lib/sound.ts` (tách + cộc). **User chưa nghe duyệt.**
@@ -37,7 +37,7 @@ Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file n
 - Backlog: `docs/spec/backlog.md` (AI trong app bằng key Gemini của user, chế độ lớp học, ghép nhiều bộ thành đề thi thử, chọn điểm trên hình, ảnh OG theo bộ, công thức cấu tạo hóa học).
 
 ## 4. Việc còn lơ lửng (kiểm tra trước khi hứa gì)
-- **Repo đã bị đổi tên trên GitHub thành `harieedawwn/clinder`** (push báo chuyển hướng, 18/12/2026). Code vẫn dùng `base: '/ciinder/'` (vite.config.ts), `SITE` (vite.player.config.ts), og:image (index.html), `APP` (worker/preview.js). Nếu user cố ý đổi tên thì Pages giờ ở `/clinder/` và app sẽ hỏng tài nguyên → hỏi user tên nào là đúng rồi sửa cả 4 chỗ + firestore/Worker nếu cần. Gắn repo bằng tên mới.
+- **Đã đổi tên ciinder → clinder (18/12/2026)**: repo `harieedawwn/clinder`, Pages `/clinder/`, mọi tên/khóa lưu trữ/mã file. User chấp nhận mất dữ liệu cũ (localStorage, bản sao lưu, HTML offline cũ, link `/ciinder/` cũ). Giữ `projectId: 'ciinder'` (Firebase không đổi tên được). Worker xem trước giờ là `clinder.nguyenlehaidang2k10.workers.dev` — user phải tạo/đổi tên Worker thành `clinder` và dán lại `worker/preview.js`; chưa xác nhận đã làm.
 - Chưa test link ngắn `#k=` thật đầu-cuối, chưa xác nhận Worker xem trước chạy thật. Hỏi user nếu thẻ Zalo chưa hiện tên bài.
 - `player.html` offline: công thức hiện mã nguồn LaTeX (KaTeX lấy từ CDN — quyết định cũ). Nếu user than thì cân nhắc nhúng KaTeX (tăng size).
 - P16 ghi: một số chỗ gọi `toHtml` trực tiếp (che từ khoá essay, trang Đáp án & in) có thể hiện placeholder rỗng cho khối vẽ — P22 không báo lỗi này, nhưng nên kiểm lại khi đụng tới.
@@ -57,7 +57,7 @@ Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file n
 - **Link dài** quá 10k ký tự với bộ lớn → đã có link ngắn; **thẻ xem trước** cần Worker (crawler bỏ qua `#`, không chạy JS).
 - **Người mở link chia sẻ** phải thấy màn bắt đầu kèm tùy chọn (mở sẵn).
 - **Âm thanh:** user ghét tiếng arcade/leng keng/nhẹ hều. Luôn làm trang nghe thử trước khi áp dụng.
-- **Chụp kiểm tra giao diện** (cloud): Chrome `/usr/bin/google-chrome` + Python Playwright, `executable_path`, 360×800 `is_mobile`; phục vụ `dist` dưới `/ciinder/`; link test `"#s=A"+base64url(zlib(src,9))`. Công thức chi tiết: `docs/spec/notes.md`.
+- **Chụp kiểm tra giao diện** (cloud): Chrome `/usr/bin/google-chrome` + Python Playwright, `executable_path`, 360×800 `is_mobile`; phục vụ `dist` dưới `/clinder/`; link test `"#s=A"+base64url(zlib(src,9))`. Công thức chi tiết: `docs/spec/notes.md`.
 - **Cấu trúc đề tốt nghiệp THPT 2026** (đã tra): Toán 12+4+6 (90'); Lí/Hóa/Sinh/Địa 18+4+6 (50'); Sử/GDKT&PL/Công nghệ 24+4 (50'); Ngoại ngữ 40 mcq. Tra lại nếu sang năm 2027.
 
 ## 6. Cách nói chuyện với user

@@ -5,13 +5,13 @@ import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
-const SITE = 'https://harieedawwn.github.io/ciinder/'
+const SITE = 'https://harieedawwn.github.io/clinder/'
 const katexVersion = (JSON.parse(readFileSync(here('node_modules/katex/package.json'), 'utf8')) as { version: string }).version
 
 /** Standalone-only swaps: idb-keyval → localStorage, bundled KaTeX → CDN loader (docs/ARCH.md, Phase 7). */
 function standaloneSwaps(): Plugin {
   return {
-    name: 'ciinder-standalone-swaps',
+    name: 'clinder-standalone-swaps',
     enforce: 'pre',
     resolveId(source, importer) {
       if (source === 'idb-keyval') return here('src/player/kv.ts')

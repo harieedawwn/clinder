@@ -1,7 +1,7 @@
 // Standalone HTML export (docs/ARCH.md, Phase 7): the set source is embedded in player.html as JSON inside a
 // text/plain script, with every "<" escaped so no sequence in the content can end or alter the script element.
 
-const SLOT = /<script\b[^>]*\bid="ciinder-src"[^>]*>[\s\S]*?<\/script>/
+const SLOT = /<script\b[^>]*\bid="clinder-src"[^>]*>[\s\S]*?<\/script>/
 const TITLE = /<title>[\s\S]*?<\/title>/
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -25,7 +25,7 @@ export function readEmbedded(text: string | null | undefined): string | null {
 /** Fills the empty source slot and the title of the built player.html. Null when the template has no slot. */
 export function injectSource(template: string, source: string, title: string): string | null {
   if (!SLOT.test(template)) return null
-  const slot = `<script type="text/plain" id="ciinder-src">${embedSource(source)}</script>`
+  const slot = `<script type="text/plain" id="clinder-src">${embedSource(source)}</script>`
   return template.replace(SLOT, () => slot).replace(TITLE, () => `<title>${escapeHtml(title)}</title>`)
 }
 
@@ -41,7 +41,7 @@ export function fileName(title: string, ext: string): string {
     .trim()
     .slice(0, 80)
     .trim()
-  return `${base || 'ciinder'}.${ext}`
+  return `${base || 'clinder'}.${ext}`
 }
 
 /** Stable id for a standalone file (progress is keyed by it): FNV-1a of the source. */

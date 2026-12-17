@@ -13,11 +13,11 @@ import { parse } from './core/parse'
 import PlayerApp from './views/Standalone/PlayerApp.svelte'
 import { loadSettings } from './state/settings.svelte'
 
-const source = readEmbedded(document.getElementById('ciinder-src')?.textContent)
+const source = readEmbedded(document.getElementById('clinder-src')?.textContent)
 const target = document.getElementById('app')!
 
 if (!source) {
-  target.textContent = 'Tệp này không có nội dung. Hãy tải lại tệp từ ciinder.'
+  target.textContent = 'Tệp này không có nội dung. Hãy tải lại tệp từ clinder.'
 } else {
   const { set: quiz } = parse(source)
   const id = sourceId(source)

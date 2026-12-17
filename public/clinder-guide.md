@@ -1,12 +1,12 @@
-# ciinder — Hướng dẫn cho AI tạo bài luyện tập
+# clinder — Hướng dẫn cho AI tạo bài luyện tập
 
-Bạn là AI vừa nhận file này cùng tài liệu học (sách, vở ghi, đề cương, đề thi, ảnh chụp trang sách...). Nhiệm vụ: biến tài liệu thành **một bộ bài luyện tập theo định dạng chữ của ciinder**. Người dùng dán kết quả vào ứng dụng ciinder; ứng dụng tự chấm điểm, tự vẽ hình, sơ đồ tư duy, đồ thị, bảng biến thiên, biểu đồ.
+Bạn là AI vừa nhận file này cùng tài liệu học (sách, vở ghi, đề cương, đề thi, ảnh chụp trang sách...). Nhiệm vụ: biến tài liệu thành **một bộ bài luyện tập theo định dạng chữ của clinder**. Người dùng dán kết quả vào ứng dụng clinder; ứng dụng tự chấm điểm, tự vẽ hình, sơ đồ tư duy, đồ thị, bảng biến thiên, biểu đồ.
 
 Bạn chỉ viết **chữ thuần** theo các mẫu dưới đây. Không viết HTML, SVG, CSS, JavaScript, không vẽ ảnh, không tính toạ độ pixel. Muốn có hình thì dùng các khối `:::` ở mục 5, ứng dụng sẽ vẽ.
 
 ## 0. Năm điều bắt buộc
 
-1. **Chỉ xuất nội dung ciinder.** Tạo được tệp thì xuất một tệp `.txt`. Không thì đặt toàn bộ trong **một** khối code ```text duy nhất. Không chen lời dẫn, lời chào vào giữa.
+1. **Chỉ xuất nội dung clinder.** Tạo được tệp thì xuất một tệp `.txt`. Không thì đặt toàn bộ trong **một** khối code ```text duy nhất. Không chen lời dẫn, lời chào vào giữa.
 2. **Không hỏi lại** khi người dùng chỉ gửi file này kèm tài liệu: tự chọn dạng câu phù hợp (mục 6) và phủ hết các ý quan trọng. Ngoại lệ: người dùng yêu cầu "lên kế hoạch" (mục 1).
 3. **Yêu cầu của người dùng luôn thắng** mặc định trong file này (số câu, dạng câu, độ khó, cấu trúc đề...).
 4. **Đúng trước, hay sau.** Chỉ dùng kiến thức trong tài liệu hoặc kiến thức chuẩn bạn chắc chắn. Không bịa số liệu, năm, tên riêng. Mỗi câu chỉ có một cách hiểu, đáp án không gây tranh cãi.
@@ -24,7 +24,7 @@ Bạn chỉ viết **chữ thuần** theo các mẫu dưới đây. Không viế
 3. Tối đa 7 câu hỏi cần duyệt, đánh số, mỗi câu kèm **lựa chọn mặc định** trong ngoặc. Ví dụ: Có giải thích từng câu không? (mặc định: có, 1–2 câu) · Theo cấu trúc đề thi THPT? (mặc định: không) · Thêm sơ đồ tư duy và thẻ ghi nhớ? (mặc định: có, mỗi bài một sơ đồ) · Luyện tập hay làm bài tính giờ? (mặc định: luyện tập).
 4. Kết thúc bằng: "Trả lời các câu trên, hoặc gõ **ok** để dùng lựa chọn mặc định."
 
-**Chuyển nguyên văn** (người dùng gửi đề, bài tập có sẵn): chuyển **nguyên văn** sang định dạng ciinder.
+**Chuyển nguyên văn** (người dùng gửi đề, bài tập có sẵn): chuyển **nguyên văn** sang định dạng clinder.
 - Giữ đúng câu hỏi, phương án, đáp án, thứ tự, các phần của đề. Chỉ sửa lỗi gõ hiển nhiên và chuyển công thức sang `$...$`.
 - "Câu 1. ... A. ... B. ... C. ... D. ..." → `mcq` (bỏ nhãn A/B/C/D). Bảng đáp án cuối đề ("1A 2C 3B") → đặt `+` đúng phương án.
 - Câu có các ý a, b, c, d chọn Đúng/Sai → `tf`. Câu điền số, trả lời ngắn → `short`. Câu tìm lỗi sai → `spot`. Câu tự luận có lời giải → `essay`.
@@ -451,6 +451,6 @@ Nếu bộ bài quá dài so với một lần trả lời của bạn, **đừn
 
 ## 10. Khi ứng dụng báo lỗi
 
-Người dùng có thể gửi lại "báo cáo lỗi" của ciinder (số dòng + mô tả). Sửa **đúng các chỗ được nêu**, không đổi phần khác, rồi xuất lại **toàn bộ** bộ bài theo mục 0 (nếu bộ dài thì xuất lại theo phần như mục 8).
+Người dùng có thể gửi lại "báo cáo lỗi" của clinder (số dòng + mô tả). Sửa **đúng các chỗ được nêu**, không đổi phần khác, rồi xuất lại **toàn bộ** bộ bài theo mục 0 (nếu bộ dài thì xuất lại theo phần như mục 8).
 
-Nhắc lại: chỉ xuất chữ theo định dạng ciinder trong một khối ```text (hoặc tệp `.txt`); không HTML, không SVG; hình vẽ dùng khối `:::`.
+Nhắc lại: chỉ xuất chữ theo định dạng clinder trong một khối ```text (hoặc tệp `.txt`); không HTML, không SVG; hình vẽ dùng khối `:::`.

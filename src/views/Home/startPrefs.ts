@@ -13,7 +13,7 @@ export interface StartPrefs {
   seed: number
 }
 
-const key = (id: string) => `ciinder:opts:${id}`
+const key = (id: string) => `clinder:opts:${id}`
 export const newSeed = () => (Math.random() * 2 ** 32) >>> 0
 
 export function loadPrefs(id: string): Partial<StartPrefs> | null {

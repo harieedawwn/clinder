@@ -1,6 +1,6 @@
-# FORMAT — ciinder text format (parser spec)
+# FORMAT — clinder text format (parser spec)
 
-User-facing description + examples live in `public/ciinder-guide.md` (Vietnamese, written for the *user's* AI).
+User-facing description + examples live in `public/clinder-guide.md` (Vietnamese, written for the *user's* AI).
 This file is the precise spec for `src/core/parse.ts`. If the two disagree, fix both in the same commit.
 A test MUST parse every ```text block of the guide with zero errors (keeps guide and parser in sync).
 
@@ -98,7 +98,7 @@ Warnings: W_DUP_TITLE (a later `# title` / `@meta` run right before a block or `
 Each issue: `{ code, line, message_vi, fix_vi }` (line = 1-based in ORIGINAL text).
 `issuesReport(issues, source)` builds the text the user copies back to their AI:
 ```
-ciinder không đọc được một số chỗ trong bộ câu hỏi. Hãy sửa các lỗi sau rồi xuất lại TOÀN BỘ theo đúng hướng dẫn định dạng ciinder:
+clinder không đọc được một số chỗ trong bộ câu hỏi. Hãy sửa các lỗi sau rồi xuất lại TOÀN BỘ theo đúng hướng dẫn định dạng clinder:
 - Dòng 12 (--- mcq): Câu trắc nghiệm chưa có phương án đúng. Thêm dấu + trước phương án đúng.
 ...
 ```

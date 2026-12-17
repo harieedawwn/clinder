@@ -18,7 +18,7 @@
 
   $effect(() => {
     if (open && !text && !failed) {
-      fetch(`${import.meta.env.BASE_URL}ciinder-guide.md`)
+      fetch(`${import.meta.env.BASE_URL}clinder-guide.md`)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
         .then((t) => (text = t))
         .catch(() => (failed = true))
@@ -49,7 +49,7 @@
     {:else}
       <div class="row">
         <Button variant="primary" icon="copy" disabled={!text} onclick={copy}>Sao chép</Button>
-        <Button icon="file" disabled={!text} onclick={() => downloadText('ciinder-guide.md', text)}>Tải về</Button>
+        <Button icon="file" disabled={!text} onclick={() => downloadText('clinder-guide.md', text)}>Tải về</Button>
       </div>
       {#if showText}
         <textarea bind:this={area} readonly value={text} aria-label="Nội dung hướng dẫn"></textarea>

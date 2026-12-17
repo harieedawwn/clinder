@@ -1,5 +1,5 @@
 # Bộ mẫu — Vật lí 11: Sóng cơ
-@desc: Bộ mẫu dùng đủ các dạng câu hỏi và công cụ vẽ của ciinder
+@desc: Bộ mẫu dùng đủ các dạng câu hỏi và công cụ vẽ của clinder
 @subject: Vật lí
 @grade: 11
 @mode: practice

@@ -10,7 +10,7 @@ const PLAYER = fileURLToPath(new URL('dist-player/player.html', import.meta.url)
 /** Ships the standalone player template (built first by `npm run build`) as /player.html. */
 function playerTemplate(): Plugin {
   return {
-    name: 'ciinder-player-template',
+    name: 'clinder-player-template',
     apply: 'build',
     generateBundle() {
       if (existsSync(PLAYER)) this.emitFile({ type: 'asset', fileName: 'player.html', source: readFileSync(PLAYER) })
@@ -19,9 +19,9 @@ function playerTemplate(): Plugin {
   }
 }
 
-// App is served from https://harieedawwn.github.io/ciinder/ — routing is hash-based (see docs/ARCH.md).
+// App is served from https://harieedawwn.github.io/clinder/ — routing is hash-based (see docs/ARCH.md).
 export default defineConfig({
-  base: '/ciinder/',
+  base: '/clinder/',
   plugins: [
     svelte(),
     playerTemplate(),

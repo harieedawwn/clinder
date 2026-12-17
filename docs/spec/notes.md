@@ -3,8 +3,8 @@
 ## Screenshot recipe (cloud Claude Code)
 - Chrome at /usr/bin/google-chrome + Python Playwright: `p.chromium.launch(executable_path="/usr/bin/google-chrome")`,
   context `viewport={"width":360,"height":800}, is_mobile=True`.
-- Serve the build under the Pages base: copy `dist` to `/tmp/site/ciinder` and run `python3 -m http.server 8765 -d /tmp/site`,
-  open `http://localhost:8765/ciinder/`.
+- Serve the build under the Pages base: copy `dist` to `/tmp/site/clinder` and run `python3 -m http.server 8765 -d /tmp/site`,
+  open `http://localhost:8765/clinder/`.
 - Test link for any source text: `"#s=A" + base64url(zlib.compress(src.encode(), 9))` without `=` padding.
 - Overflow check: `document.documentElement.scrollWidth <= innerWidth`.
 

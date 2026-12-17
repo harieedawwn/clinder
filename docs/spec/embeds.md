@@ -1,7 +1,7 @@
 # Embeds — figures, mind maps, graphs drawn by the app
 
 Why: users asked AIs for HTML to get figures and interactive content. HTML costs many tokens, breaks often and looks
-different every time. Instead the AI writes a **tiny declarative block** and ciinder draws it, always in the app's
+different every time. Instead the AI writes a **tiny declarative block** and clinder draws it, always in the app's
 style. The AI never computes pixels, never writes SVG/HTML.
 
 ## 1. Syntax (shared by all embeds)

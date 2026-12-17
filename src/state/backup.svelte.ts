@@ -21,7 +21,7 @@ export async function exportBackup(): Promise<number> {
   return sets.length
 }
 
-/** Merge a backup file's text into the library; null when it is not a ciinder backup, else the number added. */
+/** Merge a backup file's text into the library; null when it is not a clinder backup, else the number added. */
 export async function importBackup(text: string): Promise<number | null> {
   const backup = parseBackup(text)
   if (!backup) return null

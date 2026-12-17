@@ -35,11 +35,11 @@ Nothing needs xhigh/max. If a phase fails twice on the same problem, rerun that 
 ---
 
 ## Phase 1 — Core engine
-Read: docs/FORMAT.md, docs/ARCH.md (Folder map only), public/ciinder-guide.md (for the sync test).
+Read: docs/FORMAT.md, docs/ARCH.md (Folder map only), public/clinder-guide.md (for the sync test).
 Tasks:
 1. `src/core/types.ts`, `normalize.ts`, `issues.ts`, `parse.ts`, `grade.ts`, `shuffle.ts` (mulberry32 seeded), `share.ts` exactly per FORMAT.md.
 2. Tests (Vitest): every type happy path; every E_ code; lenient inputs (fenced output, preamble chatter, `A.` labels, `[x]`, `(Đ)/(S)`, `Đáp án: B`, aliases, `\` escape, `//` comments, CRLF); line numbers point to original text; grading incl. THPT tf ladder, numeric with comma + tol, loose diacritics (đ→d); share round-trip with Vietnamese + math, and decoding from hrefs polluted like `...#s=A<p>?zarsrc=30&utm_source=zalo&utm_medium=zalo` and `...?fbclid=x#s=A<p>`; truncated payload → clean error.
-3. Sync test: extract every ```text block from public/ciinder-guide.md, parse each → 0 errors.
+3. Sync test: extract every ```text block from public/clinder-guide.md, parse each → 0 errors.
 4. Perf sanity: parsing a 300-item generated set < 50 ms in tests.
 Done when: `npm run verify` passes. No UI work in this phase.
 
@@ -59,7 +59,7 @@ Done when: verify passes, app deploys, themes switch smoothly, sounds play after
 ## Phase 3 — Import & editor
 Read: docs/FORMAT.md §1, §5; docs/DESIGN.md (Words); src/core/types.ts; src/ui/ (skim names only).
 Tasks:
-1. "Hướng dẫn cho AI" sheet: Sao chép (clipboard) + Tải về (`ciinder-guide.md`); in-app browser fallback (show text to copy). No extra explanation text beyond one short line.
+1. "Hướng dẫn cho AI" sheet: Sao chép (clipboard) + Tải về (`clinder-guide.md`); in-app browser fallback (show text to copy). No extra explanation text beyond one short line.
 2. Editor view `#/new`, `#/edit/<id>` (lazy chunk): large textarea with line numbers gutter (lightweight, no CodeMirror), Dán nội dung (clipboard read with fallback), Mở tệp (.txt .md .json; drag & drop on desktop, also drop anywhere on library), debounce parse 250 ms.
 3. Issues panel: list errors (tap → scroll/select that line), warnings collapsed into one line; button "Sao chép báo cáo lỗi" → `issuesReport()` text.
 4. Preview pane (wide screens side-by-side; phones: tabs Nội dung / Xem trước) showing title, sections, item count per kind, and a compact read-only render of each item.
@@ -107,7 +107,7 @@ Read: docs/FORMAT.md §8, docs/ARCH.md (Routing, In-app browsers), src/core/shar
 Tasks:
 1. Share sheet: Sao chép liên kết, system share (`navigator.share`) when available, length warning > 12000 chars recommending HTML file, Tải tệp HTML, Tải tệp nội dung (.txt).
 2. Opening `#s=` links: decode → play immediately; banner action "Lưu vào thư viện"; corrupted link → friendly screen. Test with Zalo-polluted URLs.
-3. Standalone player: `player.html` + `src/player-main.ts` built by a second Vite config with `vite-plugin-singlefile` into `dist/player.html` (only player + kinds + render; fonts: inline UI font vietnamese+latin 400/600 only; KaTeX via CDN with graceful fallback). The app fetches `player.html`, injects the source into `<script type="text/plain" id="ciinder-src">` (escape `</`), downloads `<title>.html`. Progress in the standalone file uses localStorage keyed by set id.
+3. Standalone player: `player.html` + `src/player-main.ts` built by a second Vite config with `vite-plugin-singlefile` into `dist/player.html` (only player + kinds + render; fonts: inline UI font vietnamese+latin 400/600 only; KaTeX via CDN with graceful fallback). The app fetches `player.html`, injects the source into `<script type="text/plain" id="clinder-src">` (escape `</`), downloads `<title>.html`. Progress in the standalone file uses localStorage keyed by set id.
    Update `build` script to build both and copy player.html into dist.
 4. Library backup: export all sets + progress as one `.json`; import with merge (skip duplicates by id).
 5. PWA: vite-plugin-pwa (generateSW), precache app shell + fonts + guide, runtime cache sfx; `autoUpdate`, a quiet toast "Đã có bản mới" with Tải lại.

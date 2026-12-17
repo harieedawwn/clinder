@@ -1,4 +1,4 @@
-// Data model for a parsed ciinder set (docs/FORMAT.md §6).
+// Data model for a parsed clinder set (docs/FORMAT.md §6).
 
 export const KINDS = ['mcq', 'tf', 'short', 'cloze', 'match', 'order', 'group', 'spot', 'essay', 'flash', 'note'] as const
 export type Kind = (typeof KINDS)[number]

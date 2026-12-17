@@ -10,24 +10,24 @@ Công thức chung của ancol no, đơn chức là
 
 describe('share codec', () => {
   it('round-trips Vietnamese + math', () => {
-    const link = shareLink(SRC, 'https://x.github.io/ciinder/')
-    expect(link).toMatch(/^https:\/\/x\.github\.io\/ciinder\/#s=A[A-Za-z0-9_-]+$/)
+    const link = shareLink(SRC, 'https://x.github.io/clinder/')
+    expect(link).toMatch(/^https:\/\/x\.github\.io\/clinder\/#s=A[A-Za-z0-9_-]+$/)
     expect(decodeShare(link)).toEqual({ ok: true, source: SRC })
   })
 
   it('decodes hrefs polluted by Zalo / Facebook', () => {
     const p = encodeShare(SRC)
     for (const href of [
-      `https://x.github.io/ciinder/#s=${p}?zarsrc=30&utm_source=zalo&utm_medium=zalo`,
-      `https://x.github.io/ciinder/?fbclid=x#s=${p}`,
-      `https://x.github.io/ciinder/?fbclid=IwAR0abc&s=x#s=${p}&utm_campaign=y`,
+      `https://x.github.io/clinder/#s=${p}?zarsrc=30&utm_source=zalo&utm_medium=zalo`,
+      `https://x.github.io/clinder/?fbclid=x#s=${p}`,
+      `https://x.github.io/clinder/?fbclid=IwAR0abc&s=x#s=${p}&utm_campaign=y`,
     ]) {
       expect(decodeShare(href)).toEqual({ ok: true, source: SRC })
     }
   })
 
   it('reports missing and truncated payloads without throwing', () => {
-    expect(decodeShare('https://x/ciinder/#/')).toEqual({ ok: false, reason: 'missing' })
+    expect(decodeShare('https://x/clinder/#/')).toEqual({ ok: false, reason: 'missing' })
     const p = encodeShare(SRC.repeat(5))
     for (const cut of [p.slice(0, 3), p.slice(0, p.length - 1), p.slice(0, p.length - 6), p.slice(0, p.length / 2)]) {
       const r = decodeShare('https://x/#s=' + cut)

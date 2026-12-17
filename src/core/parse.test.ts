@@ -240,7 +240,7 @@ describe('errors', () => {
   it('issuesReport lists errors with line and context', () => {
     const src = '# T\n--- mcq\nQ\n- a\n- b'
     const text = issuesReport(parse(src).issues, src)
-    expect(text.split('\n')[0]).toMatch(/^ciinder không đọc được/)
+    expect(text.split('\n')[0]).toMatch(/^clinder không đọc được/)
     expect(text).toContain('- Dòng 2 (--- mcq): Câu trắc nghiệm')
     expect(text).toContain('Thêm dấu + trước phương án đúng')
   })

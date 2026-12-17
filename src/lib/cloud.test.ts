@@ -18,10 +18,10 @@ describe('cloud short links', () => {
   })
 
   it('parses ids from hrefs polluted by Zalo', () => {
-    expect(parseShortId('https://x/ciinder/#k=Ab3dEf9hIj')).toBe('Ab3dEf9hIj')
-    expect(parseShortId('https://x/ciinder/#k=Ab3dEf9hIj?zarsrc=30&utm_source=zalo')).toBe('Ab3dEf9hIj')
-    expect(parseShortId('https://x/ciinder/?fbclid=1#k=Ab3dEf9hIj&utm_campaign=y')).toBe('Ab3dEf9hIj')
-    expect(parseShortId('https://x/ciinder/#s=Aabc')).toBeNull()
+    expect(parseShortId('https://x/clinder/#k=Ab3dEf9hIj')).toBe('Ab3dEf9hIj')
+    expect(parseShortId('https://x/clinder/#k=Ab3dEf9hIj?zarsrc=30&utm_source=zalo')).toBe('Ab3dEf9hIj')
+    expect(parseShortId('https://x/clinder/?fbclid=1#k=Ab3dEf9hIj&utm_campaign=y')).toBe('Ab3dEf9hIj')
+    expect(parseShortId('https://x/clinder/#s=Aabc')).toBeNull()
   })
 
   it('retries once with a new id on collision', async () => {

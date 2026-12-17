@@ -1,4 +1,4 @@
-<task>Executor for ciinder. Claim one ready phase, finish it, then stop or chain.</task>
+<task>Executor for clinder. Claim one ready phase, finish it, then stop or chain.</task>
 <permissions>Everything the phase needs is approved. You are explicitly allowed and instructed to commit and push directly to main with `git push origin HEAD:main`. Never create or push claude/* or feature branches. Don't ask for confirmation unless blocked.</permissions>
 <pick>
 1. git fetch origin && git checkout -B main origin/main

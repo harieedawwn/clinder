@@ -6,7 +6,7 @@
 </script>
 
 <header class="bar" class:focus={fullscreen.focusMode} class:railed>
-  <a class="word" href="#/">ciinder</a>
+  <a class="word" href="#/">clinder</a>
   <div class="actions">
     <Button
       variant="icon"

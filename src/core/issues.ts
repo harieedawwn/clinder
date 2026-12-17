@@ -59,7 +59,7 @@ export function issuesReport(issues: Issue[], source: string): string {
   const picked = errors.length ? errors : issues.filter((i) => !SILENT.includes(i.code))
   const lines = source.replace(/\r\n?/g, '\n').split('\n')
   const head =
-    'ciinder không đọc được một số chỗ trong bộ câu hỏi. Hãy sửa các lỗi sau rồi xuất lại TOÀN BỘ theo đúng hướng dẫn định dạng ciinder:'
+    'clinder không đọc được một số chỗ trong bộ câu hỏi. Hãy sửa các lỗi sau rồi xuất lại TOÀN BỘ theo đúng hướng dẫn định dạng clinder:'
   const body = picked.map((i) => {
     const where = i.line > 0 ? `Dòng ${i.line}` : 'Toàn bộ'
     const text = i.line > 0 ? (lines[i.line - 1] ?? '').trim() : ''

@@ -1,11 +1,11 @@
-# ARCH — how ciinder is built
+# ARCH — how clinder is built
 
-Static SPA on GitHub Pages (`https://harieedawwn.github.io/ciinder/`). No backend, no API keys, no accounts.
+Static SPA on GitHub Pages (`https://harieedawwn.github.io/clinder/`). No backend, no API keys, no accounts.
 Stack: Vite + Svelte 5 (runes) + TypeScript. Tests: Vitest (core only). Deps already installed: fflate, idb-keyval, marked, dompurify, katex, @fontsource/be-vietnam-pro, @fontsource/lora, vite-plugin-singlefile, vite-plugin-pwa.
 
 ## Product flow
-1. User taps "Hướng dẫn cho AI" → copies/downloads `ciinder-guide.md`, sends it + study material to any AI (ChatGPT, Gemini, Claude...).
-2. AI returns text in the ciinder format → user pastes it / opens the .txt file in ciinder.
+1. User taps "Hướng dẫn cho AI" → copies/downloads `clinder-guide.md`, sends it + study material to any AI (ChatGPT, Gemini, Claude...).
+2. AI returns text in the clinder format → user pastes it / opens the .txt file in clinder.
 3. Parser validates → preview → save to library (IndexedDB, on device).
 4. Play (practice or test), essay study modes, review mistakes, retry wrong ones.
 5. Share: link (whole set compressed into the URL hash) or a standalone offline `.html` file, or the `.txt` source.
@@ -40,7 +40,7 @@ src/
   lib/                    browser helpers: sound.ts, fullscreen.ts, env.ts (in-app browser detection), download.ts, haptics.ts
   styles/                 tokens.css (themes), base.css, motion.css
 player.html + src/player-main.ts   entry for the standalone offline player (vite.player.config.ts → dist/player.html; src/player/ holds its localStorage + CDN-KaTeX swaps)
-public/                   ciinder-guide.md, icons, manifest (sounds are synthesized in src/lib/sound.ts)
+public/                   clinder-guide.md, icons, manifest (sounds are synthesized in src/lib/sound.ts)
 docs/                     specs for AI developers (this folder)
 ```
 

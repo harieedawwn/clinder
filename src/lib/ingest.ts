@@ -21,7 +21,7 @@ export async function ingestText(text: string): Promise<string | null> {
   }
   const good = sources.filter((s) => !hasErrors(parse(s).issues))
   if (!good.length) {
-    toast('Tệp JSON không có bộ câu hỏi đọc được. Hãy dùng tệp nội dung hoặc bản sao lưu của ciinder.')
+    toast('Tệp JSON không có bộ câu hỏi đọc được. Hãy dùng tệp nội dung hoặc bản sao lưu của clinder.')
     return null
   }
 

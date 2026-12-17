@@ -19,7 +19,7 @@
 </script>
 
 <nav class="rail" aria-label="Điều hướng">
-  <a class="word" href="#/">ciinder</a>
+  <a class="word" href="#/">clinder</a>
   <div class="tabs">
     {#each tabs as t (t.path)}
       <button class="tab press" aria-current={t.on(route) ? 'page' : undefined} onclick={() => nav(t.path)}>

@@ -23,7 +23,7 @@ export interface Settings {
 
 const KEY = 'settings'
 /** Read synchronously by the inline script in index.html to avoid a theme flash. */
-const THEME_HINT = 'ciinder:theme'
+const THEME_HINT = 'clinder:theme'
 const DEFAULTS: Settings = { theme: null, sound: true, haptics: true, textSize: 100, reduceMotion: false }
 
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null

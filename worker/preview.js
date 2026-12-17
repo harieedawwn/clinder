@@ -1,10 +1,10 @@
-// Cloudflare Worker: per-set link previews for ciinder short links.
+// Cloudflare Worker: per-set link previews for clinder short links.
 // GET /s/<id> → HTML with og:title / og:description of that set (Zalo, Facebook, Messenger read these),
-// then the browser is redirected to the app: https://harieedawwn.github.io/ciinder/#k=<id>.
+// then the browser is redirected to the app: https://harieedawwn.github.io/clinder/#k=<id>.
 // Deploy: Cloudflare dashboard → Workers & Pages → Create → Hello World → Edit code → paste this file → Deploy.
-const PROJECT = 'ciinder'
+const PROJECT = 'ciinder' // Firebase project id (cannot be renamed)
 const KEY = 'AIzaSyAOMQ6CvBNGMWRRpz2E9RSWDJ-Vdl4aSTE' // public Firebase web key (read access is limited by firestore.rules)
-const APP = 'https://harieedawwn.github.io/ciinder/'
+const APP = 'https://harieedawwn.github.io/clinder/'
 const IMAGE = APP + 'og.png'
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -31,7 +31,7 @@ function page(id, title, desc) {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="ciinder">
+<meta property="og:type" content="website"><meta property="og:site_name" content="clinder">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${IMAGE}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,7 +45,7 @@ export default {
     const m = /^\/s\/([A-Za-z0-9]{6,16})/.exec(new URL(req.url).pathname)
     if (!m) return Response.redirect(APP, 302)
     const id = m[1]
-    let title = 'ciinder · Bộ câu hỏi luyện tập', desc = 'Bấm để làm bài ngay, không cần tài khoản.'
+    let title = 'clinder · Bộ câu hỏi luyện tập', desc = 'Bấm để làm bài ngay, không cần tài khoản.'
     try {
       const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/sets/${id}?key=${KEY}`, { cf: { cacheTtl: 3600 } })
       if (r.ok) ({ title, desc } = summarize(await inflate((await r.json()).fields.z.stringValue)))

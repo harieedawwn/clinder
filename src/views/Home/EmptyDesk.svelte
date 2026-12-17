@@ -30,7 +30,7 @@
         <div class="step">
           <h2>Lấy hướng dẫn cho AI</h2>
           <div class="row">
-            <Button icon="file" disabled={!guide} onclick={() => downloadText('ciinder-guide.md', guide)}>Tải tệp</Button>
+            <Button icon="file" disabled={!guide} onclick={() => downloadText('clinder-guide.md', guide)}>Tải tệp</Button>
             <Button icon="copy" disabled={!guide} onclick={copy}>Sao chép</Button>
           </div>
         </div>

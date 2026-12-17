@@ -15,7 +15,7 @@ describe('backup', () => {
   it('rejects other JSON and drops malformed sets', () => {
     expect(parseBackup('not json')).toBeNull()
     expect(parseBackup('[{"source":"# x"}]')).toBeNull()
-    const b = parseBackup(JSON.stringify({ app: 'ciinder', sets: [set('a'), { id: 'x' }, { id: 'y', source: '  ' }, null] }))!
+    const b = parseBackup(JSON.stringify({ app: 'clinder', sets: [set('a'), { id: 'x' }, { id: 'y', source: '  ' }, null] }))!
     expect(b.sets.map((s) => s.id)).toEqual(['a'])
     expect(b.progress).toEqual({})
   })
@@ -26,6 +26,6 @@ describe('backup', () => {
   })
 
   it('names the file by date', () => {
-    expect(backupName(new Date('2026-11-25T10:00:00Z'))).toBe('ciinder-sao-luu-2026-11-25.json')
+    expect(backupName(new Date('2026-11-25T10:00:00Z'))).toBe('clinder-sao-luu-2026-11-25.json')
   })
 })

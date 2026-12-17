@@ -14,7 +14,7 @@
 
 <Sheet bind:open={fallback.open} title="Không tải được trong ứng dụng này">
   <div class="stack">
-    <p>Hãy mở ciinder bằng Safari hoặc Chrome để tải tệp {fallback.name}.</p>
+    <p>Hãy mở clinder bằng Safari hoặc Chrome để tải tệp {fallback.name}.</p>
     <Button variant="primary" icon="copy" onclick={() => copy(page, 'Đã sao chép liên kết')}>Sao chép liên kết</Button>
     {#if fallback.text}
       <Button icon="copy" onclick={() => copy(fallback.text, 'Đã sao chép nội dung')}>Sao chép nội dung</Button>
