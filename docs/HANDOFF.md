@@ -37,6 +37,7 @@ Bạn là manager Claude tiếp quản dự án **ciinder**. Đọc hết file n
 - Backlog: `docs/spec/backlog.md` (AI trong app bằng key Gemini của user, chế độ lớp học, ghép nhiều bộ thành đề thi thử, chọn điểm trên hình, ảnh OG theo bộ, công thức cấu tạo hóa học).
 
 ## 4. Việc còn lơ lửng (kiểm tra trước khi hứa gì)
+- **Repo đã bị đổi tên trên GitHub thành `harieedawwn/clinder`** (push báo chuyển hướng, 18/12/2026). Code vẫn dùng `base: '/ciinder/'` (vite.config.ts), `SITE` (vite.player.config.ts), og:image (index.html), `APP` (worker/preview.js). Nếu user cố ý đổi tên thì Pages giờ ở `/clinder/` và app sẽ hỏng tài nguyên → hỏi user tên nào là đúng rồi sửa cả 4 chỗ + firestore/Worker nếu cần. Gắn repo bằng tên mới.
 - Chưa test link ngắn `#k=` thật đầu-cuối, chưa xác nhận Worker xem trước chạy thật. Hỏi user nếu thẻ Zalo chưa hiện tên bài.
 - `player.html` offline: công thức hiện mã nguồn LaTeX (KaTeX lấy từ CDN — quyết định cũ). Nếu user than thì cân nhắc nhúng KaTeX (tăng size).
 - P16 ghi: một số chỗ gọi `toHtml` trực tiếp (che từ khoá essay, trang Đáp án & in) có thể hiện placeholder rỗng cho khối vẽ — P22 không báo lỗi này, nhưng nên kiểm lại khi đụng tới.
