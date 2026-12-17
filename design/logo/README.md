@@ -14,6 +14,6 @@ Re-render the comparison: `node design/logo/render.mjs` → `sheet.png`. Lockup 
 - Weak: white tile has little edge against the light page; at 16px the swipe is a faint smudge and "c" and "l" nearly touch (`favicon.svg` thickens the strokes).
 
 ## C — Chồng thẻ
-- Idea: three index cards dealt slightly fanned on an ink tile, a highlighter bar on the front card.
-- Good: closest to the desk metaphor; `favicon.svg` is a diagonal stack of three flat cards plus the bar, simpler than the master.
-- Weak: no letter in it, so the "c" idea is not delivered; at 16px it is a small stack of squares and the white card against a light tab looks like a box.
+- Idea: three flat index cards stepped diagonally on an ink tile (blue, grey, white) with a highlighter bar on the front card. Icon and favicon are the same design; the icon is scaled to 82% to stay in the maskable safe zone.
+- Good: closest to the desk metaphor; the stack stays readable at 16px.
+- Weak: no letter in it, so the "c" idea is not delivered; at 16px the white card on a light tab can look like a box.
