@@ -37,7 +37,7 @@ Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file n
 - Backlog: `docs/spec/backlog.md` (AI trong app bằng key Gemini của user, chế độ lớp học, ghép nhiều bộ thành đề thi thử, chọn điểm trên hình, ảnh OG theo bộ, công thức cấu tạo hóa học).
 
 ## 4. Việc còn lơ lửng (kiểm tra trước khi hứa gì)
-- **Đã đổi tên ciinder → clinder (18/12/2026)**: repo `harieedawwn/clinder`, Pages `/clinder/`, mọi tên/khóa lưu trữ/mã file. User chấp nhận mất dữ liệu cũ (localStorage, bản sao lưu, HTML offline cũ, link `/ciinder/` cũ). Giữ `projectId: 'ciinder'` (Firebase không đổi tên được). Worker xem trước giờ là `clinder.nguyenlehaidang2k10.workers.dev` — user phải tạo/đổi tên Worker thành `clinder` và dán lại `worker/preview.js`; chưa xác nhận đã làm.
+- **Đã đổi tên ciinder → clinder (18/12/2026)**: repo `harieedawwn/clinder`, Pages `/clinder/`, mọi tên/khóa lưu trữ/mã file. User chấp nhận mất dữ liệu cũ (localStorage, bản sao lưu, HTML offline cũ, link `/ciinder/` cũ). Giữ `projectId: 'ciinder'` (Firebase không đổi tên được). Worker xem trước giờ là `clinder.nguyenlehaidang2k10.workers.dev` — user đã tạo Worker `clinder` và dán code mới (18/12). Bản đổi tên đã deploy.
 - Chưa test link ngắn `#k=` thật đầu-cuối, chưa xác nhận Worker xem trước chạy thật. Hỏi user nếu thẻ Zalo chưa hiện tên bài.
 - `player.html` offline: công thức hiện mã nguồn LaTeX (KaTeX lấy từ CDN — quyết định cũ). Nếu user than thì cân nhắc nhúng KaTeX (tăng size).
 - P16 ghi: một số chỗ gọi `toHtml` trực tiếp (che từ khoá essay, trang Đáp án & in) có thể hiện placeholder rỗng cho khối vẽ — P22 không báo lỗi này, nhưng nên kiểm lại khi đụng tới.
