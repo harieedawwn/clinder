@@ -5,9 +5,9 @@ import { Resvg } from '@resvg/resvg-js'
 const pub = new URL('../public/', import.meta.url)
 const master = readFileSync(new URL('icon.svg', pub), 'utf8')
 
-// Maskable: full-bleed accent, artwork scaled into the 80% safe zone.
+// Maskable: full-bleed ink, artwork scaled into the 80% safe zone.
 const inner = master.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '').replace(/<rect width="512" height="512" rx="112"[^>]*\/>/, '')
-const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#2B59C3"/><g transform="translate(51.2 51.2) scale(.8)">${inner}</g></svg>`
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#16181D"/><g transform="translate(51.2 51.2) scale(.8)">${inner}</g></svg>`
 // Apple applies its own corner mask: square background.
 const apple = master.replace('rx="112" ', '')
 
