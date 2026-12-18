@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-18T02:07:25Z
 Needs: -
 Touches: src/core/parse.ts, src/core/types.ts, src/core/issues.ts, src/core/share.ts, src/render/**, src/lib/images.ts (new), src/lib/cloud.ts, src/views/Editor/**, src/views/Home/** (paste flow only), src/views/Share/**, src/state/library.svelte.ts, public/clinder-guide.md, src/core/*.test.ts, docs/FORMAT.md
 Model: Sonnet 5.5 · medium — precise spec, all core logic unit-testable; the only UI is small panels using existing components
