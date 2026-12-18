@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 05:20Z
 Needs: P23, P26
 Touches: tests/**, plus fixes anywhere they are needed
 Model: Sonnet 5.5 · high — finding bugs is the whole job; a builder grading its own game ships broken loops
