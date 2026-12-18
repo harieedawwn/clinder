@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-18T08:32:21Z
 Needs: -
 Touches: src/lib/zip.ts (new), src/lib/ingest.ts, src/views/Home/** (file picker/drop only), src/views/Editor/** (file picker/drop only), src/core/parse.ts (file-name refs), public/clinder-guide.md (Ảnh section), src/core/*.test.ts, tests/e2e/images.mjs
 Model: Sonnet 5.5 · medium — small, fully specified, testable
