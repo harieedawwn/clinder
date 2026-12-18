@@ -9,14 +9,8 @@
   import { applySettings, motionReduced } from './state/settings.svelte'
   import Toast from './ui/Toast.svelte'
   import Home from './views/Home/Home.svelte'
-  import Play from './views/Play/Play.svelte'
-  import Result from './views/Result/Result.svelte'
-  import Challenge from './views/Challenge/Challenge.svelte'
-  import Key from './views/Key/Key.svelte'
-  import Read from './views/Read/Read.svelte'
   import FallbackSheet from './views/Share/FallbackSheet.svelte'
   import BackupSection from './views/Settings/BackupSection.svelte'
-  import Shared from './views/Shared/Shared.svelte'
   import SettingsSheet from './views/Settings/SettingsSheet.svelte'
   import TopBar from './views/TopBar.svelte'
 
@@ -40,6 +34,24 @@
     if ((router.route.name === 'new' || router.route.name === 'edit') && !Editor) void import('./views/Editor/Editor.svelte').then((m) => (Editor = m.default))
   })
 
+  // Rarely-first views load on demand to keep the initial JS small.
+  type Lazy = Component<any> | null // eslint-disable-line @typescript-eslint/no-explicit-any
+  let Play = $state<Lazy>(null)
+  let Result = $state<Lazy>(null)
+  let Challenge = $state<Lazy>(null)
+  let Key = $state<Lazy>(null)
+  let Read = $state<Lazy>(null)
+  let Shared = $state<Lazy>(null)
+  $effect(() => {
+    const n = router.route.name
+    if ((n === 'play' || n === 'review') && !Play) void import('./views/Play/Play.svelte').then((m) => (Play = m.default))
+    else if (n === 'result' && !Result) void import('./views/Result/Result.svelte').then((m) => (Result = m.default))
+    else if (n === 'challenge' && !Challenge) void import('./views/Challenge/Challenge.svelte').then((m) => (Challenge = m.default))
+    else if (n === 'key' && !Key) void import('./views/Key/Key.svelte').then((m) => (Key = m.default))
+    else if (n === 'read' && !Read) void import('./views/Read/Read.svelte').then((m) => (Read = m.default))
+    else if (n === 'shared' && !Shared) void import('./views/Shared/Shared.svelte').then((m) => (Shared = m.default))
+  })
+
   let BlocksRun = $state<Component<{ id?: string }> | null>(null)
   $effect(() => {
     if ((router.route.name === 'lab-blocks' || router.route.name === 'blocks') && !BlocksRun) void import('./games/blocks/BlocksRun.svelte').then((m) => (BlocksRun = m.default))
@@ -58,21 +70,21 @@
     {:else if router.route.name === 'new' || router.route.name === 'edit'}
       {#if Editor}<Editor id={router.route.name === 'edit' ? router.route.id : undefined} />{/if}
     {:else if router.route.name === 'play' || router.route.name === 'review'}
-      <Play id={router.route.id} review={router.route.name === 'review'} />
+      {#if Play}<Play id={router.route.id} review={router.route.name === 'review'} />{/if}
     {:else if router.route.name === 'key'}
-      <Key id={router.route.id} />
+      {#if Key}<Key id={router.route.id} />{/if}
     {:else if router.route.name === 'challenge'}
-      <Challenge id={router.route.id} />
+      {#if Challenge}<Challenge id={router.route.id} />{/if}
     {:else if router.route.name === 'read'}
-      <Read id={router.route.id} section={router.route.section} />
+      {#if Read}<Read id={router.route.id} section={router.route.section} />{/if}
     {:else if router.route.name === 'lab-blocks'}
       {#if BlocksRun}<BlocksRun />{/if}
     {:else if router.route.name === 'blocks'}
       {#if BlocksRun}{#key router.route.id}<BlocksRun id={router.route.id} />{/key}{/if}
     {:else if router.route.name === 'result'}
-      <Result id={router.route.id} />
+      {#if Result}<Result id={router.route.id} />{/if}
     {:else}
-      <Shared />
+      {#if Shared}<Shared />{/if}
     {/if}
   </main>
 {/key}

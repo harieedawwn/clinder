@@ -1,4 +1,4 @@
-Status: CLAIMED 05:45Z
+Status: DONE
 Needs: P27
 Touches: src/core/share.ts and its callers, src/core/parse.ts / src/core/embeds/index.ts (lazy parsers), vite.config.ts
 Model: Sonnet 5.5 · medium — mechanical lazy-loading, measured by tests/e2e/bundle.mjs
@@ -18,6 +18,9 @@ P27 measured the real initial JS (entry + modulepreloaded chunks in dist/index.h
 - Keep `parse()` synchronous for the library list; embed errors stay warnings with line numbers.
 
 ## Done when
-- [ ] bundle.mjs: entry and total both ≤ 90 KB gzip; `npm run verify` and `npm run e2e` green.
+- [x] bundle.mjs: entry and total both ≤ 90 KB gzip; `npm run verify` and `npm run e2e` green.
 
 ## Log
+- App.svelte: Play/Result/Challenge/Key/Read/Shared loaded via `import()` on route; SetSheet lazy-loads ShareSheet; sample.ts lazy-loads core/share (fflate leaves the initial graph).
+- Result: entry 73.1 -> 40.2 KB, initial incl. preloaded 103.4 -> 87.7 KB gzip. parse() stays sync; embed parsers untouched (not needed).
+- Gotcha: route views render nothing until their chunk resolves (brief blank on first visit).
