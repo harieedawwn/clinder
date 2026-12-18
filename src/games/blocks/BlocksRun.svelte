@@ -46,7 +46,10 @@
   let punch = $state(0)
   let hasQuestions = $state(false)
   let pick = $state<{ cards: Upgrade[]; nonce: number; raise: boolean; answered: boolean; used: boolean } | null>(null)
-  let q = $state<{ item: BlockItem; seed: number; title: string; done: (ok: boolean) => void; skip: () => void } | null>(null)
+  type Ask = { item: BlockItem; seed: number; title: string; done: (ok: boolean) => void; skip: () => void }
+  let q = $state<Ask | null>(null)
+  /** The last question asked: the panel's props read this, so they never see null while the panel is torn down. */
+  let shown = $state.raw<Ask | null>(null)
 
   function view(r: RunState) {
     return {
@@ -125,7 +128,7 @@
   function ask(title: string, done: (ok: boolean) => void, skip: () => void = () => {}) {
     const item = picker?.next()
     if (!item) return
-    q = { item, seed: (Math.random() * 2 ** 32) >>> 0, title, done, skip }
+    q = shown = { item, seed: (Math.random() * 2 ** 32) >>> 0, title, done, skip }
   }
 
   function revealed(r: Revealed) {
@@ -364,7 +367,7 @@
       />
     {/if}
     {#if q}
-      <AskPanel item={q.item} seed={q.seed} title={q.title} onreveal={revealed} onresolve={resolved} onskip={skipQ} />
+      <AskPanel item={shown!.item} seed={shown!.seed} title={shown!.title} onreveal={revealed} onresolve={resolved} onskip={skipQ} />
     {/if}
   </div>
 

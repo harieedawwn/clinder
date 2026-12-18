@@ -32,6 +32,7 @@
   let hinted = $state(false)
   let shownAt = 0
   let timer = 0
+  let done = false
 
   const Kind = $derived(REGISTRY[item.kind])
   const oneTap = $derived((item.kind === 'mcq' && !item.multi) || item.kind === 'tf')
@@ -70,7 +71,9 @@
   }
 
   function resolve() {
-    if (!revealed) return
+    // the Tiếp tục button and the tap-anywhere handler both fire for one click: advance once
+    if (!revealed || done) return
+    done = true
     clearTimeout(timer)
     timer = 0
     onresolve(revealed)

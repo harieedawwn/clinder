@@ -2,7 +2,7 @@
 import { tick } from 'svelte'
 import { settings } from '../state/settings.svelte'
 
-type Doc = Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> } }
+type Doc = Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void>; ready: Promise<void> } }
 
 /** Run a DOM-changing update inside a view transition when supported and motion is allowed. */
 export function transition(update: () => void | Promise<void>, kind?: string): Promise<void> {
@@ -11,7 +11,9 @@ export function transition(update: () => void | Promise<void>, kind?: string): P
   if (!doc.startViewTransition || reduce) return Promise.resolve(update())
   if (kind) document.documentElement.dataset.vt = kind
   const vt = doc.startViewTransition(update)
-  return vt.finished.finally(() => { delete document.documentElement.dataset.vt })
+  // A transition replaced by a newer one (fast taps, hash changes) rejects both promises; the update itself still ran.
+  vt.ready.catch(() => {})
+  return vt.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.vt })
 }
 
 /** Morph: give `el` the shared name, run the update; the element on the new screen must use the same name. */

@@ -219,12 +219,21 @@ export function revive(run: RunState): { i: number; ink: number }[] {
   return out
 }
 
+const validPiece = (p: TrayPiece): boolean =>
+  !!p && typeof p.id === 'string' && Number.isInteger(p.ink) && p.ink >= 1 && p.ink <= INKS &&
+  Array.isArray(p.cells) && p.cells.length > 0 && p.cells.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && Number.isInteger(c[1]))
+
 export const serialize = (run: RunState) => JSON.stringify(run)
 
 export function deserialize(text: string): RunState | null {
   try {
     const r = JSON.parse(text) as RunState
     if (r?.v !== 1 || !Array.isArray(r.board) || r.board.length !== N * N || !Array.isArray(r.tray)) return null
+    // a hand-edited or half-written save must not crash the game: validate what the renderer and engine index into
+    if (!r.board.every((v) => Number.isInteger(v) && v >= 0 && v <= INKS)) return null
+    if (!r.tray.every((p) => p === null || validPiece(p))) return null
+    if (r.hold != null && !validPiece(r.hold)) return null
+    if (typeof r.score !== 'number' || !(r.score >= 0) || typeof r.rng?.s !== 'number') return null
     // runs saved before upgrades existed
     r.up ??= []
     r.tools ??= 0

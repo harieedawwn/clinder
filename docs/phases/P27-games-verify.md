@@ -1,4 +1,4 @@
-Status: CLAIMED 05:20Z
+Status: DONE
 Needs: P23, P26
 Touches: tests/**, plus fixes anywhere they are needed
 Model: Sonnet 5.5 · high — finding bugs is the whole job; a builder grading its own game ships broken loops
@@ -13,7 +13,14 @@ Report only spec gaps, missing edge-case tests, and correctness or data-loss bug
 - Images (P23): paste→attach→share short link→open in a fresh context shows the picture; HTML export shows it offline.
 
 ## Done when
-- [ ] All scripts pass in CI-like run; every finding fixed or listed with reason.
-- [ ] Commit with [deploy]; report lists what still needs a real phone (sound by ear, drag feel, Zalo).
+- [x] All scripts pass (`npm run build && npm run e2e`; engine soak in vitest); every finding fixed or listed with reason.
+- [x] Commit with [deploy]; report lists what still needs a real phone (sound by ear, drag feel, Zalo).
 
 ## Log
+- Scripts: tests/e2e/{games,blocks,images,bundle}.mjs (Playwright, 360×780, static server over dist/, run `npm run e2e` after build); engine soak in src/core/blocks/soak.test.ts (40 seeded bot runs, tools/revive limits, wrong answer leaves board, save/resume identical).
+- FIXED (real bug): QuestionCard resolved twice per "Tiếp tục" click (button + tap-anywhere bubbling) → every right answer with an explanation skipped a step (Leo thang 12→6 clicks, Rút thẻ drew twice). Now a `done` flag.
+- FIXED: Xếp khối question panel threw "reading 'item' of null" when an answer closed it (props read `q` while torn down); panel props now read a retained `shown`.
+- FIXED: vt.ts left skipped view transitions as unhandled rejections (console error on fast navigation).
+- FIXED: deserialize() accepted corrupt saves (bad tray cells, ink 99) that would crash the canvas on resume; now validated → null → fresh run.
+- NOT FIXED (P28): real initial JS = 103.4 KB gzip (entry 73.1 + preloaded svelte runtime 25.8 + 4.5), earlier phases counted the entry only.
+- Not testable here: short-link share of pictures (needs Firestore); the file/HTML path is covered. Tried a drag bot first with positions()[0].x: Cell is a tuple, bot bug not game bug.
