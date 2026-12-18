@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 04:58Z 2026-12-18
 Needs: P24, P25
 Touches: src/games/blocks/**, src/core/blocks/**, src/modes/registry.ts, src/state/router.svelte.ts
 Model: Sonnet 5.5 · medium — rules and data are specified; core feel already built in P25
