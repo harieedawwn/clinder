@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-18T02:47:33Z
 Needs: -
 Touches: src/views/Challenge/**, src/games/shared/** (new), src/modes/registry.ts, src/core/challenge*.ts (new, pure logic + tests)
 Model: Sonnet 5.5 · medium — rules are fully specified; logic is pure and unit-testable, UI reuses existing components
