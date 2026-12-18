@@ -1,23 +1,42 @@
 Status: TODO
 Needs: -
-Touches: src/lib/zip.ts (new), src/lib/ingest.ts, src/views/Home/** (file picker/drop only), src/views/Editor/** (file picker/drop only), public/clinder-guide.md (Ảnh section), src/core/*.test.ts, tests/e2e/images.mjs
+Touches: src/lib/zip.ts (new), src/lib/ingest.ts, src/views/Home/** (file picker/drop only), src/views/Editor/** (file picker/drop only), src/core/parse.ts (file-name refs), public/clinder-guide.md (Ảnh section), src/core/*.test.ts, tests/e2e/images.mjs
 Model: Sonnet 5.5 · medium — small, fully specified, testable
 Chain: no
 Deploy: yes · Screenshots: ≤2 as 1 contact sheet
 Read: docs/spec/images.md, P23 Log
 
 ## Why
-AIs that can run code (ChatGPT, Claude, Gemini with code) can crop the figures from a PDF/photo themselves and hand back ONE .zip: the set text + the cropped pictures. Opening that zip should give a finished set with pictures, no manual attaching.
+Main path stays the same (paste text or open .txt). Zip is a secondary path for AIs that can run code and make files
+(e.g. the user's paid Gemini with tasks, ChatGPT, Claude): they crop the figures themselves and return ONE .zip with the set
+text + the pictures. Opening it gives a finished set with pictures, no manual attaching.
 
 ## Do
-- `src/lib/zip.ts`: minimal ZIP reader on platform APIs (central directory parse + `DecompressionStream('deflate-raw')`, stored entries too). No dependency. Lazy-loaded. Reject entries > 20 MB, total > 60 MB, > 200 entries, paths with `..`; ignore `__MACOSX/` and dotfiles.
-- Zip contents: exactly one `.txt`/`.md` = the set (if several, the largest; warn). Pictures (jpg/jpeg/png/webp/gif first frame) map to `anh:N` by file name: a number in the name (`1.png`, `anh-2.jpg`, `hinh_03.webp`) = N; unnumbered pictures fill the missing N in name order. Each goes through the existing compression and becomes an `@anh N` line. Unreferenced pictures: warning, dropped. Referenced but missing: the normal "Ảnh N" tiles.
-- Accept .zip everywhere a .txt is accepted (Mở tệp button label "Mở tệp", picker accept, drag & drop on Home and Editor). Also accept dropping several image files + one .txt together (same mapping rules).
-- Guide, Ảnh section, one short paragraph: if you can create files, crop the needed figures yourself, name them 1.png, 2.png… in reference order, and return one .zip with the set text file + pictures; then references need no `@crop`. Keep the existing no-code path.
+- `src/lib/zip.ts`: minimal ZIP reader on platform APIs (central directory + `DecompressionStream('deflate-raw')`, stored
+  entries too). No dependency. Lazy-loaded. Caps: entry ≤ 20 MB, total ≤ 60 MB, ≤ 200 entries; reject `..` paths; ignore
+  `__MACOSX/`, dotfiles, folders (pictures may sit in any subfolder).
+- Zip contents: one `.txt`/`.md` = the set (several → the largest, warning). Pictures: jpg/jpeg/png/webp/gif (first frame).
+- Matching pictures to references — flexible, in this order:
+  1. A reference may name the file directly: `![Hình 3.2](anh:hinh-3-2.png)` (case-insensitive, folders ignored, extension
+     optional). On import the app numbers these and rewrites them to `anh:N`.
+  2. `anh:N` matches a file whose name holds the number N (`1.png`, `anh-2.jpg`, `hinh_03.webp`).
+  3. Still-missing numbers are filled by unnumbered pictures in name order.
+  Crop `@x,y,w,h` still applies on top. Unused pictures: one warning line, dropped. Missing: the normal "Ảnh N" tiles.
+- All pictures go through the existing compression → `@anh N` lines.
+- UI: keep "Dán nội dung" and "Mở tệp .txt" as the main actions; add one quiet secondary action "Mở tệp .zip" next to them
+  (Home and Editor). Drag & drop of a .zip, or of a .txt + several pictures together, follows the same rules.
+- Guide, "Ảnh" section (short, keep the existing no-code path first):
+  - If the material contains figures the questions need and the user's request doesn't say what to do with pictures:
+    - an AI that CAN run code and create files asks ONE short question before writing: whether to include the pictures as a
+      .zip (default: yes). If yes: crop each needed figure, name files clearly (e.g. hinh-3-2.png), reference them by file
+      name, return one .zip = set .txt + pictures.
+    - an AI that CANNOT create files does not ask: it writes `anh:N` references as now and ends with one line telling the
+      user which photos to add (e.g. "Ảnh cần thêm: ảnh 1 = trang 12, ảnh 2 = trang 15").
+  - Never put image data in the text.
 
 ## Done when
-- [ ] Unit tests: zip reader (stored + deflate, macOS zip with __MACOSX, bad path rejected, size caps), name→number mapping incl. unnumbered fill and conflicts.
-- [ ] e2e: open a zip made by a script (text + 2 pictures) → set shows both pictures; HTML export still shows them.
-- [ ] Initial JS unchanged (zip code lazy); `npm run verify` passes.
+- [ ] Unit tests: zip reader (stored + deflate, macOS zip with __MACOSX, nested folder, bad path rejected, caps); matching by file name, by number, unnumbered fill, conflicts, rewrite to `anh:N`.
+- [ ] e2e: open a script-made zip (text referencing one picture by file name and one by number) → both show; HTML export still shows them.
+- [ ] Guide example parses (guide test); initial JS unchanged (zip code lazy); `npm run verify` passes.
 
 ## Log
