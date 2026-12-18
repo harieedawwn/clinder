@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-18T02:50:20Z
 Needs: -
 Touches: src/games/blocks/** (new), src/core/blocks/** (new, pure logic + tests), src/lib/sound.ts, src/state/router.svelte.ts, src/App.svelte (route only)
 Model: Opus 5.5 · medium — game feel, drag on touch and the look of the board can't be fully specified; this is where taste decides quality
