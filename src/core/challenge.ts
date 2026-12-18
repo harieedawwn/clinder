@@ -1,108 +1,133 @@
-// Thử thách (docs/spec/modes.md §5): pure helpers for the three games. Views only draw and time.
-import { mindCards } from './mindcards'
+// Thử thách v2 (docs/spec/games.md §1–2): shared pure helpers for the three games. Views only draw and time.
 import { seedFrom, shuffle } from './shuffle'
-import type { QuizSet } from './types'
+import type { ClozeItem, Item, McqItem, OrderItem, QuizSet, ShortItem, TfItem } from './types'
 
-/** A one-tap card: question text, 2+ options, one correct index. */
-export interface QuickCard {
-  /** Unique per card (a tf statement card is `<item id>#<n>`). */
-  key: string
-  /** Item the answer is credited to (SRS). */
-  itemId: string
-  kind: 'mcq' | 'tf' | 'spot'
-  /** Markdown. */
-  prompt: string
-  options: string[]
-  correct: number
-  explain?: string
+export type DrawItem = McqItem | TfItem | ShortItem | ClozeItem | OrderItem
+
+/** Kinds Leo thang and Rút thẻ may draw. */
+const WIDE = new Set(['mcq', 'tf', 'short', 'cloze', 'order'])
+
+/** Items usable by Leo thang / Rút thẻ (note-bound items need their note, so they are left out). */
+export const wideItems = (set: QuizSet): DrawItem[] => set.items.filter((it): it is DrawItem => WIDE.has(it.kind) && !it.noteId)
+
+/** Items usable by Ba chặng: one-tap kinds only (single-answer mcq, tf). */
+export const timedItems = (set: QuizSet): DrawItem[] => wideItems(set).filter((it) => it.kind === 'tf' || (it.kind === 'mcq' && !it.multi))
+
+export const MIN_LADDER = 10
+export const FULL_LADDER = 12
+export const MIN_STAGES = 10
+export const FULL_STAGES = 12
+export const MIN_CARDS = 10
+
+export interface ChallengeCounts {
+  wide: number
+  timed: number
+  ladder: boolean
+  stages: boolean
+  cards: boolean
 }
 
-const TF_OPTIONS = ['Đúng', 'Sai']
+export function challengeCounts(set: QuizSet): ChallengeCounts {
+  const wide = wideItems(set).length
+  const timed = timedItems(set).length
+  return { wide, timed, ladder: wide >= MIN_LADDER, stages: timed >= MIN_STAGES, cards: wide >= MIN_CARDS }
+}
 
-/** Every item that can be answered with a single tap: single-answer mcq, tf statements one by one, spot with one wrong part. */
-export function quickCards(set: QuizSet, seed: number): QuickCard[] {
-  const out: QuickCard[] = []
-  for (const it of set.items) {
-    if (it.kind === 'mcq' && !it.multi && it.options.filter((o) => o.correct).length === 1 && it.options.length >= 2) {
-      const order = shuffle(it.options, seedFrom(`${seed}:${it.id}`))
-      out.push({ key: it.id, itemId: it.id, kind: 'mcq', prompt: it.prompt, options: order.map((o) => o.text), correct: order.findIndex((o) => o.correct), explain: it.explain })
-    } else if (it.kind === 'tf') {
-      it.statements.forEach((s, i) => out.push({ key: `${it.id}#${i}`, itemId: it.id, kind: 'tf', prompt: `${it.prompt}\n\n${s.text}`, options: TF_OPTIONS, correct: s.correct ? 0 : 1, explain: it.explain }))
-    } else if (it.kind === 'spot' && !it.multi && it.segments.filter((s) => s.wrong).length === 1 && it.segments.length >= 2) {
-      out.push({ key: it.id, itemId: it.id, kind: 'spot', prompt: `Tìm chỗ sai trong đoạn sau.\n\n${it.prompt}`, options: it.segments.map((s) => s.text), correct: it.segments.findIndex((s) => s.wrong), explain: it.explain })
+/** Using "Gợi ý" halves the points of that item. */
+export const halve = (points: number, hinted: boolean): number => (hinted ? Math.floor(points / 2) : points)
+
+/** Full-credit only: partial answers count as wrong in every game. */
+export const isRight = (score: number): boolean => score >= 1
+
+/** Item ids in play order: never answered first, then previously wrong (< 1), then the rest; shuffled within each group. */
+export function pickOrder(ids: readonly string[], results: Readonly<Record<string, number>>, seed: number): string[] {
+  const unseen = ids.filter((id) => results[id] === undefined)
+  const wrong = ids.filter((id) => results[id] !== undefined && results[id] < 1)
+  const rest = ids.filter((id) => results[id] !== undefined && results[id] >= 1)
+  return [...shuffle(unseen, seed), ...shuffle(wrong, seed + 1), ...shuffle(rest, seed + 2)]
+}
+
+export interface NextOpts<T> {
+  /** Prefer items the learner got wrong before (earlier runs or this one). */
+  prefer?: 'wrong'
+  /** Hard filter (falls back to any item only when nothing else is left in a refilled queue). */
+  pred?: (t: T) => boolean
+}
+
+/** Hands out items one at a time: unseen / wrong first; when exhausted, cycles this run's misses, then the rest. */
+export class Picker<T extends { id: string }> {
+  private queue: T[]
+  private round = 0
+  private last = ''
+  private readonly missed = new Set<string>()
+  private readonly all: T[]
+
+  constructor(
+    items: readonly T[],
+    private readonly results: Readonly<Record<string, number>>,
+    private readonly seed: number,
+  ) {
+    this.all = items.slice()
+    const byId = new Map(items.map((t) => [t.id, t]))
+    this.queue = pickOrder(items.map((t) => t.id), results, seed).map((id) => byId.get(id)!)
+  }
+
+  /** Record a wrong answer: it comes back first when the queue refills. */
+  miss(id: string): void {
+    this.missed.add(id)
+  }
+
+  private wrongBefore(t: T): boolean {
+    const r = this.results[t.id]
+    return this.missed.has(t.id) || (r !== undefined && r < 1)
+  }
+
+  private take(opts: NextOpts<T>): T | undefined {
+    const ok = (t: T) => t.id !== this.last && (opts.pred?.(t) ?? true)
+    let i = opts.prefer === 'wrong' ? this.queue.findIndex((t) => ok(t) && this.wrongBefore(t)) : -1
+    if (i < 0) i = this.queue.findIndex(ok)
+    return i < 0 ? undefined : this.queue.splice(i, 1)[0]
+  }
+
+  private refill(): void {
+    this.round++
+    const wrong = this.all.filter((t) => this.missed.has(t.id))
+    const rest = this.all.filter((t) => !this.missed.has(t.id))
+    const s = this.seed + this.round * 7919
+    this.queue = [...shuffle(wrong, s), ...shuffle(rest, s + 1)]
+  }
+
+  next(opts: NextOpts<T> = {}): T | undefined {
+    let t = this.take(opts)
+    for (let tries = 0; !t && tries < 2; tries++) {
+      this.refill()
+      t = this.take(opts)
     }
+    // A predicate nothing satisfies (e.g. "different difficulty"): relax it rather than stall the run.
+    if (!t && opts.pred) t = this.take({ prefer: opts.prefer })
+    if (t) this.last = t.id
+    return t
   }
-  return out
-}
 
-/** Endless queue: reshuffled each pass, never the same card twice in a row across passes. */
-export function* cardQueue(cards: readonly QuickCard[], seed: number): Generator<QuickCard> {
-  if (!cards.length) return
-  let last = ''
-  for (let pass = 0; ; pass++) {
-    const round = shuffle(cards, seed + pass * 7919)
-    if (round.length > 1 && round[0].key === last) round.push(round.shift()!)
-    for (const c of round) yield c
-    last = round[round.length - 1].key
+  /** Rough difficulty bucket for "Đổi câu": 0 = answered right before, 1 = unseen, 2 = got wrong before. */
+  difficulty(t: T): 0 | 1 | 2 {
+    if (this.wrongBefore(t)) return 2
+    return this.results[t.id] === undefined ? 1 : 0
   }
 }
 
-/** Points for a correct Tốc độ answer: streak (including this answer) ≥ 3 doubles it. */
-export const speedPoints = (streakAfter: number): number => (streakAfter >= 3 ? 2 : 1)
-
-export interface PairSource {
-  a: string
-  b: string
+/** "Bỏ hai": a copy of a mcq with two wrong options removed, or null when fewer than three wrong options exist. */
+export function withoutTwoWrong(item: McqItem, seed: number): McqItem | null {
+  const wrong = item.options.map((o, i) => (o.correct ? -1 : i)).filter((i) => i >= 0)
+  if (wrong.length < 3) return null
+  const drop = new Set(shuffle(wrong, seedFrom(`${seed}:${item.id}:50`)).slice(0, 2))
+  return { ...item, options: item.options.filter((_, i) => !drop.has(i)) }
 }
 
-const SHORT = 80
+/** A seeded RNG for a game run. */
+export const runSeed = (setId: string, n: number): number => seedFrom(`${setId}:${n}`)
 
-/** Pairs from match items, short flash cards and mind-map `Label: detail` nodes (deduplicated by both sides). */
-export function pairSources(set: QuizSet): PairSource[] {
-  const seen = new Set<string>()
-  const out: PairSource[] = []
-  const add = (a: string, b: string) => {
-    a = a.trim()
-    b = b.trim()
-    const k = `${a}\u0000${b}`
-    if (!a || !b || a === b || seen.has(k)) return
-    seen.add(k)
-    out.push({ a, b })
-  }
-  for (const it of set.items) {
-    if (it.kind === 'match') for (const p of it.pairs) add(p.left, p.right)
-    else if (it.kind === 'flash' && it.prompt.length <= SHORT && it.back.length <= SHORT) add(it.prompt, it.back)
-  }
-  for (const c of mindCards(set)) if (c.prompt.length <= SHORT && c.back.length <= SHORT) add(c.prompt, c.back)
-  return out
-}
-
-export const MIN_PAIRS = 4
-export const PAIRS_PER_ROUND = 6
-export const MAX_ROUNDS = 3
-
-export interface Tile {
-  /** Tiles with the same pair id match. */
-  pair: number
-  text: string
-}
-
-/** Up to 3 rounds of up to 6 pairs; each round's tiles are shuffled. Fewer than 4 pairs → no rounds. */
-export function pairRounds(pairs: readonly PairSource[], seed: number): Tile[][] {
-  if (pairs.length < MIN_PAIRS) return []
-  const pool = shuffle(pairs, seed)
-  const n = Math.min(MAX_ROUNDS, Math.max(1, Math.floor(pool.length / PAIRS_PER_ROUND)))
-  const rounds: Tile[][] = []
-  for (let r = 0; r < n; r++) {
-    // The last round takes the remainder so no pair is left over beyond 18 (cap) and none is ever < 4.
-    const slice = pool.slice(r * PAIRS_PER_ROUND, r === n - 1 && n === 1 ? PAIRS_PER_ROUND : (r + 1) * PAIRS_PER_ROUND)
-    const tiles = slice.flatMap((p, i) => [{ pair: i, text: p.a }, { pair: i, text: p.b }])
-    rounds.push(shuffle(tiles, seed + r + 1))
-  }
-  return rounds
-}
-
-/** Mean score per item over every answer given in a game (a tf item with 4 statements answered 4 times counts once). */
+/** Mean score per item over every answer given in a game. */
 export function itemScores(answers: readonly { itemId: string; ok: boolean }[]): Record<string, number> {
   const sum: Record<string, [number, number]> = {}
   for (const a of answers) {
@@ -112,3 +137,8 @@ export function itemScores(answers: readonly { itemId: string; ok: boolean }[]):
   }
   return Object.fromEntries(Object.entries(sum).map(([k, [g, n]]) => [k, g / n]))
 }
+
+/** Ids of the items missed at least once, in first-miss order. */
+export const missedIds = (answers: readonly { itemId: string; ok: boolean }[]): string[] => [...new Set(answers.filter((a) => !a.ok).map((a) => a.itemId))]
+
+export type { Item }

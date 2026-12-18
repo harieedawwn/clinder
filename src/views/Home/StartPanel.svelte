@@ -2,7 +2,7 @@
   // Mode choice + start/resume buttons for one set; used by the library sheet and the standalone player.
   import type { Snippet } from 'svelte'
   import { kindCounts, sectionCounts, selectItems, STUDY_KINDS } from '../../core/attempt'
-  import { pairSources, quickCards } from '../../core/challenge'
+  import { wideItems } from '../../core/challenge'
   import { dueIds, epochDay, REVIEW_MAX } from '../../core/srs'
   import { mindCards } from '../../core/mindcards'
   import { availableModes, type ModeInfo } from '../../modes/registry'
@@ -46,9 +46,8 @@
   const sections = $derived(quiz ? sectionCounts(quiz, PLAYABLE) : [])
   const pool = $derived(quiz ? selectItems(quiz, { ...opt, count: 0 }, PLAYABLE).length : 0)
   const picked = $derived(quiz ? selectItems(quiz, opt, PLAYABLE) : [])
-  const quick = $derived(quiz ? quickCards(quiz, 0) : [])
-  const pairs = $derived(quiz ? pairSources(quiz) : [])
-  const info = $derived<ModeInfo>({ scored: quiz ? quiz.items.filter((it) => PLAYABLE.has(it.kind)).length : entry.count, study: studyCount, mind: mindCount, due: dueCount, quick: quick.length, pairs: pairs.length })
+  const quick = $derived(quiz ? wideItems(quiz).length : 0)
+  const info = $derived<ModeInfo>({ scored: quiz ? quiz.items.filter((it) => PLAYABLE.has(it.kind)).length : entry.count, study: studyCount, mind: mindCount, due: dueCount, quick })
   const modes = $derived(availableModes(info))
   const mindUsed = $derived(mindCount > 0 && (mindOn || studyCount === 0))
   const mode = $derived(modes.find((m) => m.id === sel) ?? modes[0])

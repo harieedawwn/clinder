@@ -1,84 +1,82 @@
 <script lang="ts">
-  // Thử thách: picker (three index cards with records) → one game → outcome. docs/spec/modes.md §5.
-  import { pairRounds, pairSources, quickCards, itemScores, MIN_PAIRS, type QuickCard, type Tile } from '../../core/challenge'
-  import { withMindCards } from '../../core/mindcards'
-  import type { QuizSet } from '../../core/types'
+  // Thử thách: picker (three index cards with records) → one game → result. docs/spec/games.md §2.
+  import type { Component } from 'svelte'
+  import { FULL_LADDER, FULL_STAGES, MIN_CARDS, MIN_LADDER, MIN_STAGES, missedIds, timedItems, wideItems, type DrawItem } from '../../core/challenge'
   import { parse } from '../../core/parse'
+  import { saveBest } from '../../games/shared/record'
+  import GameResult from '../../games/shared/GameResult.svelte'
   import { PLAYABLE } from '../../play/registry'
   import { play } from '../../lib/sound'
   import { hasMath, loadRender } from '../../render/rich.svelte'
   import { getSet } from '../../state/library.svelte'
-  import { flush, loadProgress, progress, recordSrs, saveSoon, type Best } from '../../state/progress.svelte'
+  import { flush, loadProgress, progress, type Best } from '../../state/progress.svelte'
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
-  import Chip from '../../ui/Chip.svelte'
   import IndexCard from '../../ui/IndexCard.svelte'
-  import Mark from '../../ui/Mark.svelte'
   import SaveBar from '../Shared/SaveBar.svelte'
-  import Pairs from './Pairs.svelte'
-  import Speed from './Speed.svelte'
-  import Survival from './Survival.svelte'
-  import type { Answered } from './types'
+  import type { Answered, GameProps } from './types'
 
   type Game = keyof Best
+
+  const LOADERS: Record<Game, () => Promise<{ default: Component<GameProps> }>> = {
+    ladder: () => import('./Ladder.svelte'),
+    stages: () => import('./Stages.svelte'),
+    cards: () => import('./Draw.svelte'),
+  }
+  const NAMES: Record<Game, string> = { ladder: 'Leo thang', stages: 'Ba chặng', cards: 'Rút thẻ' }
+  const UNIT: Record<Game, string> = { ladder: 'điểm', stages: 'điểm', cards: 'điểm' }
 
   let { id }: { id: string } = $props()
 
   let title = $state('')
   let missing = $state(false)
-  let cards = $state<QuickCard[]>([])
-  let pairs = $state<Tile[][]>([])
+  let wide = $state<DrawItem[]>([])
+  let timed = $state<DrawItem[]>([])
   let known = new Set<string>()
-  let base: QuizSet | null = null
   let game = $state<Game | null>(null)
-  let seconds = $state(90)
+  let Run = $state<Component<GameProps> | null>(null)
   let seed = $state(1)
-  let out = $state<{ game: Game; value: number; record: boolean } | null>(null)
+  let out = $state<{ game: Game; value: number; record: boolean; missed: string[]; extra?: string } | null>(null)
 
   const best = $derived(progress.setId === id ? progress.data.best ?? {} : {})
+  const counts = $derived({ ladder: wide.length >= MIN_LADDER, stages: timed.length >= MIN_STAGES, cards: wide.length >= MIN_CARDS })
+  const fmt = (v: number | undefined) => (v === undefined ? 'Chưa có' : v.toLocaleString('vi-VN'))
+  const pool = (g: Game) => (g === 'stages' ? timed : wide)
 
   $effect(() => {
     void (async () => {
       const rec = await getSet(id).catch(() => undefined)
       if (!rec) return void (missing = true)
-      base = parse(rec.source).set
-      const set = withMindCards(base)
+      const set = parse(rec.source).set
       const render = loadRender(hasMath(rec.source))
       await loadProgress(id)
       await render
-      title = base.title
-      seed = (Math.random() * 2 ** 32) >>> 0
-      cards = quickCards(base, seed)
-      pairs = pairRounds(pairSources(base), seed)
+      title = set.title
+      wide = wideItems(set)
+      timed = timedItems(set)
       known = new Set(set.items.filter((it) => PLAYABLE.has(it.kind)).map((it) => it.id))
     })()
     return flush
   })
 
-  function start(g: Game) {
+  async function start(g: Game) {
     seed = (Math.random() * 2 ** 32) >>> 0
-    if (g !== 'pairs') cards = quickCards(base!, seed)
-    else pairs = pairRounds(pairSources(base!), seed)
     out = null
+    Run = (await LOADERS[g]()).default
     game = g
   }
 
-  function finish(g: Game, value: number, answers: Answered[] = []) {
-    const prev = progress.data.best?.[g]
-    const record = value > 0 && (prev === undefined || (g === 'pairs' ? value < prev : value > prev))
-    if (record) progress.data.best = { ...progress.data.best, [g]: value }
-    if (answers.length) recordSrs(itemScores(answers), known)
-    saveSoon()
+  function finish(g: Game, value: number, answers: Answered[], extra?: string) {
+    const record = saveBest(g, value)
+    flush()
     play(record ? 'achievement' : 'complete')
     game = null
-    out = { game: g, value, record }
+    Run = null
+    out = { game: g, value, record, missed: missedIds(answers), extra }
   }
 
-  const showPairs = $derived(pairs.length > 0)
-  const secs = (ms: number) => (ms / 1000).toFixed(1).replace('.', ',')
-  const fmt = (g: Game, v: number | undefined) => (v === undefined ? 'Chưa có' : g === 'pairs' ? `${secs(v)} s` : `${v}`)
-  const names: Record<Game, string> = { survival: 'Sinh tồn', speed: 'Tốc độ', pairs: 'Ghép cặp' }
-  const unit: Record<Game, string> = { survival: 'câu đúng liên tiếp', speed: 'điểm', pairs: 'tổng thời gian' }
+  const ladderNote = $derived(wide.length >= FULL_LADDER ? '12 bậc' : '10 bậc')
+  const stagesNote = $derived(timed.length >= FULL_STAGES ? '' : ' Làm nóng 30 giây.')
 </script>
 
 {#if missing}
@@ -88,55 +86,48 @@
     <SaveBar {id} />
     {#if !game}<h1>{title}</h1>{/if}
 
-    {#if game === 'survival'}
-      <Survival {cards} {seed} onend={(v, a) => finish('survival', v, a)} />
-      <Button variant="quiet" icon="close" onclick={() => (game = null)}>Dừng</Button>
-    {:else if game === 'speed'}
-      <Speed {cards} {seed} {seconds} onend={(v, a) => finish('speed', v, a)} />
-      <Button variant="quiet" icon="close" onclick={() => (game = null)}>Dừng</Button>
-    {:else if game === 'pairs'}
-      <Pairs rounds={pairs} onend={(ms) => finish('pairs', ms)} />
-      <Button variant="quiet" icon="close" onclick={() => (game = null)}>Dừng</Button>
+    {#if game && Run}
+      <Run items={pool(game)} results={progress.data.results} {seed} {known} onend={(v, a, x) => finish(game!, v, a, x)} />
+      <div class="stop"><Button variant="quiet" icon="close" onclick={() => { game = null; Run = null }}>Dừng</Button></div>
     {:else if out}
-      <IndexCard>
-        <div class="out">
-          <p class="name">{names[out.game]}</p>
-          <p class="big num"><Mark strong on={out.record} delay={200}>{out.game === 'pairs' ? `${secs(out.value)} s` : out.value}</Mark></p>
-          <p class="unit">{unit[out.game]}{out.record ? ' · kỷ lục mới' : ''}</p>
-          {#if !out.record && best[out.game] !== undefined}<p class="rec num">Kỷ lục: {fmt(out.game, best[out.game])}</p>{/if}
-          <div class="acts">
-            <Button variant="primary" icon="retry" onclick={() => start(out!.game)}>Chơi lại</Button>
-            <Button icon="back" onclick={() => (out = null)}>Chọn trò khác</Button>
-          </div>
-        </div>
-      </IndexCard>
+      <GameResult
+        setId={id}
+        name={NAMES[out.game]}
+        value={out.value.toLocaleString('vi-VN')}
+        unit={UNIT[out.game]}
+        record={out.record}
+        best={best[out.game] === undefined ? undefined : fmt(best[out.game])}
+        missed={out.missed}
+        extra={out.extra}
+        onagain={() => start(out!.game)}
+        onback={() => (out = null)}
+      />
     {:else}
-      <p class="lead">Chọn một trò chơi nhanh. Câu trả lời vẫn được tính vào lịch ôn.</p>
-      {#if cards.length >= 4}
-        <IndexCard tabs={[{ label: 'Sinh tồn' }]}>
+      <p class="lead">Chọn một trò chơi. Mỗi câu trả lời vẫn được tính vào lịch ôn.</p>
+      {#if counts.ladder}
+        <IndexCard tabs={[{ label: NAMES.ladder }]}>
           <div class="pick">
-            <p>Trả lời liên tiếp, sai ba lần là dừng.</p>
-            <p class="rec num">Kỷ lục: {fmt('survival', best.survival)}</p>
-            <Button variant="primary" icon="next" onclick={() => start('survival')}>Chơi</Button>
-          </div>
-        </IndexCard>
-        <IndexCard tabs={[{ label: 'Tốc độ' }]}>
-          <div class="pick">
-            <p>Càng nhiều câu đúng càng tốt, ba câu liên tiếp nhân đôi điểm.</p>
-            <div class="chips" role="group" aria-label="Thời gian">
-              {#each [60, 90, 120] as s (s)}<Chip on={seconds === s} onclick={() => (seconds = s)}>{s} giây</Chip>{/each}
-            </div>
-            <p class="rec num">Kỷ lục: {fmt('speed', best.speed)}</p>
-            <Button variant="primary" icon="clock" onclick={() => start('speed')}>Chơi</Button>
+            <p>{ladderNote}, không tính giờ. Có bậc an toàn, hai lần trợ giúp: Bỏ hai và Đổi câu.</p>
+            <p class="rec num">Kỷ lục: {fmt(best.ladder)}</p>
+            <Button variant="primary" icon="next" onclick={() => start('ladder')}>Chơi</Button>
           </div>
         </IndexCard>
       {/if}
-      {#if showPairs}
-        <IndexCard tabs={[{ label: 'Ghép cặp' }]}>
+      {#if counts.stages}
+        <IndexCard tabs={[{ label: NAMES.stages }]}>
           <div class="pick">
-            <p>Chạm hai ô để ghép, nhanh nhất có thể.</p>
-            <p class="rec num">Kỷ lục: {fmt('pairs', best.pairs)}</p>
-            <Button variant="primary" icon="copy" onclick={() => start('pairs')}>Chơi</Button>
+            <p>Làm nóng, tăng tốc, về đích với mức cược.{stagesNote}</p>
+            <p class="rec num">Kỷ lục: {fmt(best.stages)}</p>
+            <Button variant="primary" icon="clock" onclick={() => start('stages')}>Chơi</Button>
+          </div>
+        </IndexCard>
+      {/if}
+      {#if counts.cards}
+        <IndexCard tabs={[{ label: NAMES.cards }]}>
+          <div class="pick">
+            <p>Mười lượt. Đúng thì rút một thẻ úp: điểm, nhân điểm, Khiên, Nhân đôi hoặc Thẻ xui.</p>
+            <p class="rec num">Kỷ lục: {fmt(best.cards)}</p>
+            <Button variant="primary" icon="copy" onclick={() => start('cards')}>Chơi</Button>
           </div>
         </IndexCard>
       {/if}
@@ -153,13 +144,8 @@
   .wrap > :global(*) { min-width: 0; }
   h1 { font-size: var(--fs-md); color: var(--muted); overflow-wrap: anywhere; }
   .lead { color: var(--muted); font-size: var(--fs-sm); }
-  .pick, .out { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; }
+  .pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; }
   .pick p { overflow-wrap: anywhere; }
   .rec { font-size: var(--fs-sm); color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .name { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-  .big { font-size: 3.5rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
-  .unit { color: var(--muted); }
-  .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-  .home { margin-left: -12px; }
+  .home, .stop { margin-left: -12px; }
 </style>

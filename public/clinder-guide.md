@@ -205,7 +205,7 @@ Nêu ý nghĩa lịch sử của Cách mạng tháng Tám năm 1945.
 ```
 
 ### 4.10. `flash` — Thẻ ghi nhớ
-Mặt trước trên `>>>`, mặt sau dưới. Thuật ngữ, công thức, từ vựng. Mặt trước ngắn (dưới 80 ký tự) để dùng được cả trong trò Ghép cặp.
+Mặt trước trên `>>>`, mặt sau dưới. Thuật ngữ, công thức, từ vựng. Mặt trước ngắn (dưới 80 ký tự) cho dễ đọc trên điện thoại.
 
 ```text
 --- flash

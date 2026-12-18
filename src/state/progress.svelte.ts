@@ -47,14 +47,14 @@ export interface Progress {
   mastery: Record<string, Mastery>
   /** Leitner state per item id (docs/spec/modes.md §3). */
   srs: SrsMap
-  /** Thử thách records: survival = streak, speed = points, pairs = ms (lower is better). */
+  /** Thử thách records (higher is better): Leo thang prize, Ba chặng total, Rút thẻ score. */
   best: Best
 }
 
 export interface Best {
-  survival?: number
-  speed?: number
-  pairs?: number
+  ladder?: number
+  stages?: number
+  cards?: number
 }
 
 const HISTORY_MAX = 30
