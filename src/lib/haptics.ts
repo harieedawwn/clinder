@@ -1,7 +1,7 @@
 // Short vibrations on answer feedback (Android; no-op elsewhere). Independent of sound.
 import { settings } from '../state/settings.svelte'
 
-const PATTERNS = { good: 8, bad: [6, 40, 6] } as const
+const PATTERNS = { good: 8, bad: [6, 40, 6], place: 10, clear: 20 } as const
 
 export function buzz(kind: keyof typeof PATTERNS): void {
   if (!settings.haptics || typeof navigator.vibrate !== 'function') return

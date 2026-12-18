@@ -40,6 +40,11 @@
     if ((router.route.name === 'new' || router.route.name === 'edit') && !Editor) void import('./views/Editor/Editor.svelte').then((m) => (Editor = m.default))
   })
 
+  let BlocksLab = $state<Component | null>(null)
+  $effect(() => {
+    if (router.route.name === 'lab-blocks' && !BlocksLab) void import('./games/blocks/BlocksLab.svelte').then((m) => (BlocksLab = m.default))
+  })
+
 </script>
 
 <svelte:window onpointerdown={gesture} onkeydown={fullscreenKeys} />
@@ -60,6 +65,8 @@
       <Challenge id={router.route.id} />
     {:else if router.route.name === 'read'}
       <Read id={router.route.id} section={router.route.section} />
+    {:else if router.route.name === 'lab-blocks'}
+      {#if BlocksLab}<BlocksLab />{/if}
     {:else if router.route.name === 'result'}
       <Result id={router.route.id} />
     {:else}
