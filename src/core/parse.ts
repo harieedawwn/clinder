@@ -3,6 +3,7 @@ import { parseBlock, type Attrs, type BlockItem, type Line } from './block'
 import { makeIssue, type Issue } from './issues'
 import { protectEmbeds, restoreEmbeds } from './embeds/blocks'
 import { closerIndex, openerAt, resolveEmbed } from './embeds/index'
+import { blankImages, refsIn, splitImages, setActiveImages } from './images'
 import { mathBalanced } from './mathspan'
 import { parseNumber } from './normalize'
 import { KINDS, SCORED_KINDS, isScored, type Item, type Kind, type Meta, type QuizSet, type Section } from './types'
@@ -168,7 +169,9 @@ function firstOf(it: BlockItem): string {
 
 export function parse(source: string): ParseResult {
   const issues: Issue[] = []
-  const lines = dropRepeatedHeads(preprocess(source, issues), issues)
+  const pics = splitImages(source)
+  pics.bad.forEach((n) => issues.push(makeIssue('W_IMG_MIME', n)))
+  const lines = dropRepeatedHeads(preprocess(blankImages(source), issues), issues)
   const meta: Meta = { mode: 'practice', shuffle: false }
   const sections: Section[] = []
   const items: Item[] = []
@@ -235,5 +238,22 @@ export function parse(source: string): ParseResult {
   const noExplain = items.filter((it) => isScored(it) && !it.explain)
   if (noExplain.length) issues.push(makeIssue('W_NO_EXPLAIN', noExplain[0].line, `(${noExplain.length} câu)`))
 
-  return { set: { v: 1, title: title || DEFAULT_TITLE, meta, sections, items, source }, issues }
+  checkImages(lines, pics.images, issues)
+  setActiveImages(pics.images)
+  return { set: { v: 1, title: title || DEFAULT_TITLE, meta, sections, items, source, images: pics.images }, issues }
+}
+
+/** Warns (once per kind) about crops that had to be clamped and pictures that are referenced but not added. */
+function checkImages(lines: Line[], images: Map<number, string>, issues: Issue[]) {
+  let missing = false
+  for (const l of lines) {
+    if (!l.text.includes('(anh:')) continue
+    for (const r of refsIn(l.text)) {
+      if (r.clamped) issues.push(makeIssue('W_IMG_CROP', l.n))
+      if (!images.has(r.n) && !missing) {
+        missing = true
+        issues.push(makeIssue('W_IMG_MISSING', l.n, `(ảnh ${r.n})`))
+      }
+    }
+  }
 }

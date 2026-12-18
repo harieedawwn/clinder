@@ -1,4 +1,5 @@
 // Loader + entry point for rendering content. Markdown and math chunks load lazily; until then text is shown plain.
+import { onImagesChange } from '../core/images'
 import { findEmbeds, type EmbedSpan } from '../core/embeds/index'
 import type { MdOptions, Tex } from './markdown'
 import { hasMath, plainHtml } from './tokens'
@@ -6,6 +7,8 @@ import { hasMath, plainHtml } from './tokens'
 type ToHtml = (src: string, opts: MdOptions, tex: Tex | null) => string
 
 const ready = $state({ md: false, tex: false })
+const pics = $state({ v: 0 })
+onImagesChange(() => pics.v++)
 let md: ToHtml | null = null
 let tex: Tex | null = null
 let mdLoad: Promise<void> | null = null
@@ -50,6 +53,7 @@ export function toHtml(src: string, opts: MdOptions = {}, spans: EmbedSpan[] = e
 function partHtml(src: string, opts: MdOptions): string {
   if (!src.trim()) return ''
   const math = hasMath(src)
+  if (src.includes('(anh:')) void pics.v
   if (!ready.md || (math && !ready.tex)) void loadRender(math)
   if (!ready.md || !md) return plainHtml(src)
   return md(src, opts, math && ready.tex ? tex : null)

@@ -59,3 +59,10 @@ export function pickFile(accept = '.txt,.md,.json,text/plain,text/markdown,appli
 }
 
 export const readFileText = (file: File): Promise<string> => file.text()
+
+export const pickImage = (): Promise<File | null> => pickFile('image/*')
+
+export const imageFromClipboard = (e: ClipboardEvent | DragEvent): File | null => {
+  const files = (e instanceof ClipboardEvent ? e.clipboardData?.files : e.dataTransfer?.files) ?? []
+  return [...files].find((f) => f.type.startsWith('image/')) ?? null
+}

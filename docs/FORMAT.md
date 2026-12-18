@@ -77,6 +77,13 @@ Lenient item recognition (warn `W_ITEM_STYLE`):
 - A closed embed may contain `## ` lines; the block does not end there.
 - Names and aliases: `src/core/embeds/index.ts` (`mindmap`, `geo`, `plot`, `bbt`, `chart`, `timeline`, `flow`).
 
+### Pictures (`anh:`) — full spec: docs/spec/images.md
+- Reference in any markdown text: `![alt](anh:N)` or with a crop in percent of the original `![alt](anh:N@x,y,w,h)` (clamped, `W_IMG_CROP`).
+- Data lives at the very end of the source as `@anh N: data:image/(webp|jpeg|png);base64,...` lines (written only by the app).
+  The parser blanks them (line numbers stay), exposes `QuizSet.images: Map<number, string>`; other MIME → `W_IMG_MIME`; a reference
+  without data → `W_IMG_MISSING` (renders a placeholder box with the alt text).
+- Sets with `@anh` lines never get a `#s=` link (`linkMode` in share.ts): short link, or the HTML file when cloud is off.
+
 ## 5. Validation (errors block saving; warnings don't)
 | code | condition |
 |---|---|
@@ -135,6 +142,7 @@ Set score = Σ(score·points) / Σ(points) over scored items, shown as %, and al
 - Link: `${origin}${base}#s=A<payload>`.
 - Decode from ANY href: regex `/[#&?]s=A([A-Za-z0-9_-]+)/` on the full `location.href`, payload ends at the first char outside the alphabet. This survives Zalo/Facebook appending `?zarsrc=..&utm_source=..` or `fbclid` after the hash or before it.
 - On decode failure show "Liên kết bị thiếu hoặc hỏng" with option to go home; never crash.
+- Sets with pictures never use `#s=`; short-link payload cap 900 KB (`PAYLOAD_CAP`), pictures re-compressed to 1024 px / q0.6 for the shared copy when above it.
 - Length > 12000 chars → share UI recommends the HTML file instead (link still offered).
 
 ## 9. Spaced review, multi-part paste (P19)

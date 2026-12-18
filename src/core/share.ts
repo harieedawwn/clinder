@@ -1,9 +1,21 @@
 // Share codec (docs/FORMAT.md §8): source → zlib → base64url, prefixed with version char "A".
+import { hasPictures } from './images'
 import { strToU8, unzlibSync, zlibSync } from 'fflate'
 
 export const SHARE_VERSION = 'A'
 /** Above this length the share UI recommends the HTML file (the link is still offered). */
 export const LINK_SOFT_MAX = 12000
+
+/** Firestore documents are limited to 1 MiB; above this the pictures are re-compressed for the shared copy. */
+export const PAYLOAD_CAP = 900_000
+
+/** `#s=` links never carry pictures: sets with pictures go through a short link or the HTML file. */
+export function linkMode(source: string, cloudOn: boolean): 'long' | 'short' | 'file' {
+  if (!hasPictures(source)) return 'long'
+  return cloudOn ? 'short' : 'file'
+}
+
+export const payloadFits = (payload: string): boolean => payload.length <= PAYLOAD_CAP
 
 const PAYLOAD = /[#&?]s=A([A-Za-z0-9_-]+)/
 

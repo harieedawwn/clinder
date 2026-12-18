@@ -3,6 +3,7 @@
   import { mount, unmount, untrack } from 'svelte'
   import Embed from '../embeds/Embed.svelte'
   import { embedsOf, toHtml } from './rich.svelte'
+  import { openPicture } from './lightbox'
 
   let {
     src,
@@ -44,7 +45,7 @@
 </script>
 
 {#if inline}
-  <span class="rich {cls}" bind:this={el}>{@html html}</span>
+  <span class="rich {cls}" bind:this={el} onclick={openPicture} onkeydown={openPicture} role="presentation">{@html html}</span>
 {:else}
-  <div class="rich md {cls}" bind:this={el}>{@html html}</div>
+  <div class="rich md {cls}" bind:this={el} onclick={openPicture} onkeydown={openPicture} role="presentation">{@html html}</div>
 {/if}

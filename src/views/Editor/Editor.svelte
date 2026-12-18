@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
   import { hasErrors, isError } from '../../core/issues'
+  import { cropText, refNumbers, refsIn, setCrop, type Crop } from '../../core/images'
   import { cleanPart, parse } from '../../core/parse'
   import { pickFile, readClipboard } from '../../lib/clipboard'
   import { ingestText, openFileInto } from '../../lib/ingest'
@@ -14,18 +15,28 @@
   import IssuesPanel from './IssuesPanel.svelte'
   import Preview from './Preview.svelte'
   import SourceBox from './SourceBox.svelte'
+  import CropSheet from './CropSheet.svelte'
+  import PicStrip from './PicStrip.svelte'
+  import { addPicture, freeNumber, joinDoc, splitDoc } from './pics.svelte'
+  import { imageFromClipboard, pickImage } from '../../lib/clipboard'
 
   let { id }: { id?: string } = $props()
 
   const wideQuery = matchMedia('(min-width: 900px)')
   let wide = $state(wideQuery.matches)
 
-  let source = $state(draft.text)
-  let initial = draft.text
+  const first = splitDoc(draft.text)
+  let source = $state(first.text)
+  let pics = $state(first.images)
+  let initial = joinDoc(first)
+  const full = $derived(joinDoc({ text: source, images: pics }))
+  const missing = $derived(refNumbers(source).filter((n) => !pics.has(n)))
+  let cropFor = $state<{ n: number; k: number } | null>(null)
+  let cropOpen = $state(false)
   let ready = $state(untrack(() => !id))
   let tab = $state<'src' | 'view'>('src')
   let box = $state<HTMLTextAreaElement>()
-  let result = $state(untrack(() => parse(source)))
+  let result = $state(untrack(() => parse(joinDoc(first))))
   let saving = $state(false)
   let leaveOpen = $state(false)
   let pendingTarget = ''
@@ -33,10 +44,15 @@
 
   draft.text = ''
 
-  const dirty = $derived(source !== initial)
+  const dirty = $derived(full !== initial)
   const errors = $derived(hasErrors(result.issues))
   const flagged = $derived(new Set(result.issues.filter(isError).map((i) => i.line)))
   const canSave = $derived(source.trim() !== '' && !errors && !saving)
+  const cropUrl = $derived(cropFor ? (pics.get(cropFor.n) ?? '') : '')
+  const cropNow = $derived.by(() => {
+    if (!cropFor) return null
+    return refsIn(source).filter((r) => r.n === cropFor!.n)[cropFor.k]?.crop ?? null
+  })
 
   onMount(() => {
     const onWide = () => (wide = wideQuery.matches)
@@ -48,7 +64,11 @@
           go('/')
           return
         }
-        source = initial = rec.source
+        const d = splitDoc(rec.source)
+        source = d.text
+        pics = d.images
+        initial = joinDoc(d)
+        result = parse(initial)
         ready = true
       })
     }
@@ -71,7 +91,7 @@
 
   // Debounced live check.
   $effect(() => {
-    const s = source
+    const s = full
     const t = setTimeout(() => (result = parse(s)), 250)
     return () => clearTimeout(t)
   })
@@ -92,9 +112,63 @@
 
   async function apply(text: string | null) {
     if (text !== null) {
-      source = text
+      const d = splitDoc(text)
+      source = d.text
+      pics = new Map([...pics, ...d.images])
       tab = 'src'
     }
+  }
+
+  /** Store a picture under `n`; with `insert`, also puts `![](anh:n)` at the cursor. */
+  async function putPicture(n: number, file: Blob, insert = false) {
+    const next = await addPicture(pics, n, file)
+    if (!next) return void toast('Không đọc được ảnh này. Hãy chọn ảnh JPEG, PNG hoặc WebP.')
+    pics = next
+    if (!insert) return
+    const at = box?.selectionStart ?? source.length
+    const ref = `![](anh:${n})`
+    source = source.slice(0, at) + (at > 0 && source[at - 1] !== '\n' ? '\n' : '') + ref + '\n' + source.slice(at)
+    tab = 'src'
+  }
+
+  async function addNew(file?: Blob | null) {
+    const f = file ?? (await pickImage())
+    if (f) await putPicture(freeNumber({ text: source, images: pics }), f, true)
+  }
+
+  function removePicture(n: number) {
+    const next = new Map(pics)
+    next.delete(n)
+    pics = next
+  }
+
+  function openCrop(n: number, k = 0) {
+    if (!refsIn(source).some((r) => r.n === n)) return void toast('Chưa có câu nào dùng ảnh này.')
+    cropFor = { n, k }
+    cropOpen = true
+  }
+
+  function saveCrop(c: Crop | null) {
+    if (cropFor) source = setCrop(source, cropFor.n, cropFor.k, c)
+  }
+
+  /** Tap a picture in the preview → crop frame for that exact reference. */
+  function previewTap(e: MouseEvent) {
+    const pic = (e.target as HTMLElement).closest<HTMLElement>('.pic[data-n]')
+    if (!pic) return
+    e.stopPropagation()
+    e.preventDefault()
+    const n = +pic.dataset.n!
+    const want = pic.dataset.crop ?? ''
+    const k = Math.max(0, refsIn(source).filter((r) => r.n === n).findIndex((r) => (r.crop ? cropText(r.crop) : '') === want))
+    openCrop(n, k)
+  }
+
+  function onpaste(e: ClipboardEvent) {
+    const f = imageFromClipboard(e)
+    if (!f) return
+    e.preventDefault()
+    void addNew(f)
   }
 
   async function paste() {
@@ -114,7 +188,9 @@
       if (!t) toast('Không đọc được bộ nhớ tạm. Hãy nhấn giữ trong ô rồi chọn Dán.')
       return
     }
-    source = `${source.replace(/\s+$/, '')}\n\n${cleanPart(part)}\n`
+    const d = splitDoc(cleanPart(part))
+    source = `${source.replace(/\s+$/, '')}\n\n${d.text}`
+    pics = new Map([...pics, ...d.images])
     tab = 'src'
     toast('Đã dán nối phần tiếp')
   }
@@ -124,14 +200,16 @@
   async function drop(e: DragEvent) {
     e.preventDefault()
     dragging = false
-    await apply(await openFileInto(e.dataTransfer?.files?.[0] ?? null))
+    const f = e.dataTransfer?.files?.[0] ?? null
+    if (f?.type.startsWith('image/')) return void (await addNew(f))
+    await apply(await openFileInto(f))
   }
 
   async function save() {
     saving = true
     try {
-      const sid = await saveSet(source, id)
-      initial = source
+      const sid = await saveSet(full, id)
+      initial = full
       library_ui.openId = sid
       toast('Đã lưu')
       go('/')
@@ -161,6 +239,7 @@
 </script>
 
 <svelte:window
+  {onpaste}
   ondragover={(e) => {
     if (e.dataTransfer?.types.includes('Files')) {
       e.preventDefault()
@@ -179,6 +258,7 @@
     <div class="tools">
       <Button icon="paste" onclick={paste}>Dán nội dung</Button>
       {#if source.trim()}<Button icon="paste" onclick={pasteMore}>Dán phần tiếp</Button>{/if}
+      <Button icon="image" onclick={() => addNew()}>Thêm ảnh</Button>
       <Button icon="file" onclick={openFile}>Mở tệp</Button>
       <Button variant="primary" icon="check" disabled={!canSave} onclick={save}>Lưu</Button>
     </div>
@@ -190,11 +270,12 @@
         <IndexCard class="pane" plain tabs={tabsFor('src')}>
           <SourceBox bind:value={source} {flagged} bind:el={box} />
         </IndexCard>
-        <IssuesPanel issues={result.issues} {source} onjump={jump} />
+        <PicStrip {missing} images={pics} onpick={(n, f) => putPicture(n, f)} onremove={removePicture} oncrop={(n) => openCrop(n)} />
+        <IssuesPanel issues={result.issues} source={full} onjump={jump} />
       </div>
       <div class="right" class:hide={!wide && tab !== 'view'}>
         <IndexCard class="pane" plain tabs={tabsFor('view')}>
-          <div class="scroll">
+          <div class="scroll" onclickcapture={previewTap} role="presentation">
             {#if result.set.items.length}
               <Preview set={result.set} />
             {:else}
@@ -206,6 +287,8 @@
     </div>
   {/if}
 </section>
+
+<CropSheet bind:open={cropOpen} url={cropUrl} crop={cropNow} onsave={saveCrop} />
 
 <Sheet bind:open={leaveOpen} title="Rời khỏi trang này?">
   <div class="leave">
@@ -225,7 +308,7 @@
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .left { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-height: 0; }
+  .left { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: 12px; min-height: 0; }
   .right { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .main :global(.pane) { margin-top: 30px; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   .main :global(.pane > .body) { padding: 12px; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }

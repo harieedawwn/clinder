@@ -30,6 +30,9 @@ export const ISSUE_TEXT = {
   W_EMBED_FENCE: ['Khối hình được viết bằng ``` thay vì :::.', 'Mở bằng "::: tên" và đóng bằng dòng ":::".'],
   W_EMBED_UNKNOWN: ['Tên khối hình không hợp lệ.', 'Dùng một trong các tên: mindmap, geo, plot, bbt, chart, timeline, flow.'],
   W_EMBED_BODY: ['Khối hình có dòng chưa đọc được.', 'Sửa dòng này theo đúng mẫu trong hướng dẫn.'],
+  W_IMG_MIME: ['Dòng @anh không phải ảnh hợp lệ (chỉ nhận webp, jpeg, png).', 'Thêm lại ảnh trong ứng dụng.'],
+  W_IMG_MISSING: ['Có câu dùng ảnh chưa được thêm.', 'Người dùng thêm ảnh trong ứng dụng; không cần sửa văn bản.'],
+  W_IMG_CROP: ['Vùng cắt ảnh sai hoặc vượt ngoài ảnh.', 'Viết anh:N@x,y,w,h theo phần trăm, ví dụ anh:1@10,20,50,40.'],
 } as const satisfies Record<string, readonly [string, string]>
 
 export type IssueCode = keyof typeof ISSUE_TEXT
@@ -51,7 +54,7 @@ export const isError = (i: Issue): boolean => i.code.startsWith('E_')
 export const hasErrors = (issues: Issue[]): boolean => issues.some(isError)
 
 /** Lenient fixes the app already applied; not worth sending back to the AI. */
-const SILENT: IssueCode[] = ['W_DUP_TITLE', 'W_EMBED_FENCE', 'W_FENCE_STRIPPED', 'W_PREAMBLE', 'W_ALIAS', 'W_ITEM_STYLE', 'W_NO_EXPLAIN']
+const SILENT: IssueCode[] = ['W_DUP_TITLE', 'W_EMBED_FENCE', 'W_FENCE_STRIPPED', 'W_PREAMBLE', 'W_ALIAS', 'W_ITEM_STYLE', 'W_NO_EXPLAIN', 'W_IMG_MISSING', 'W_IMG_MIME']
 
 /** Text the user copies back to their AI. Contains errors, or the meaningful warnings when there are no errors. */
 export function issuesReport(issues: Issue[], source: string): string {

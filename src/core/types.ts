@@ -157,6 +157,8 @@ export interface QuizSet {
   sections: Section[]
   items: Item[]
   source: string
+  /** Pictures from `@anh N:` lines, keyed by number (data URLs). */
+  images: Map<number, string>
 }
 
 export function isScored(item: Item): boolean {

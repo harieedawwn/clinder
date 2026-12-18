@@ -36,3 +36,10 @@
 /* Embed placeholders (src/embeds/Embed.svelte is mounted inside). */
 .rich .embed { display: block; min-width: 0; max-width: 100%; }
 .rich.md:has(> .embed) { width: 100%; }
+
+/* Pictures from `anh:N` (docs/spec/images.md) */
+.rich .pic { display: block; position: relative; overflow: hidden; max-width: 100%; border-radius: var(--r-ctl); cursor: zoom-in; }
+.rich .pic.crop img { display: block; }
+.rich .pic-miss { display: block; padding: 24px 12px; border: 1px dashed var(--line); border-radius: var(--r-ctl); color: var(--muted); font-size: var(--fs-sm); text-align: center; overflow-wrap: anywhere; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: oklch(0.2 0.01 250 / 0.9); padding: 12px; cursor: zoom-out; overflow: auto; }
+.lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }

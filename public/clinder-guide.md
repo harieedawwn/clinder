@@ -384,6 +384,22 @@ Tinh bột -[enzim]-> Glucozơ -[lên men rượu]-> Etanol -[lên men giấm]->
 :::
 ```
 
+### 5.7. Ảnh của người học
+
+AI không tạo được tệp ảnh. Khi người học gửi ảnh (hình trong sách, ảnh chụp vở, bản đồ, bố trí thí nghiệm) và câu hỏi cần nhìn hình, hãy **đánh số ảnh theo thứ tự nhận được** (ảnh 1 = ảnh đầu tiên) rồi nhắc đến bằng `![mô tả ngắn](anh:1)`. Dùng được trong đề, phương án, giải thích và ngữ cảnh. Người học tự thêm tệp ảnh vào ứng dụng; bạn không bao giờ viết dòng `@anh` hay dữ liệu ảnh.
+
+Nếu ảnh là cả trang, hãy cắt đúng hình cần dùng bằng `@x,y,w,h` (phần trăm của ảnh gốc: trái, trên, rộng, cao), ước lượng bằng mắt: `![Hình 3.2](anh:1@12,30,50,40)`.
+
+```text
+--- mcq
+Dựa vào hình, bước sóng của sóng là bao nhiêu?
+![Hình 3.2 đồ thị sóng](anh:1@12,30,50,40)
++ 4 cm
+- 2 cm
+- 8 cm
+?? Khoảng cách giữa hai đỉnh liên tiếp là một bước sóng.
+```
+
 ## 6. Chọn công cụ theo môn
 
 | Môn | Nên dùng nhiều |

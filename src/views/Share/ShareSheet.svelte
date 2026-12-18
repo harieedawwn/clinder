@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { LINK_SOFT_MAX, encodeShare, shareLink } from '../../core/share'
+  import { hasPictures, joinImages, splitImages } from '../../core/images'
+  import { LINK_SOFT_MAX, encodeShare, linkMode, payloadFits, shareLink } from '../../core/share'
   import { cloudEnabled, shortIdFor, shortLink } from '../../lib/cloud'
   import { copyText } from '../../lib/clipboard'
   import { downloadHtml, downloadSource } from '../../lib/exportHtml'
@@ -17,9 +18,12 @@
   let making = $state(false)
   const base = location.origin + import.meta.env.BASE_URL
 
-  const link = $derived(source ? shareLink(source, base) : '')
   const short = cloudEnabled()
-  const long = $derived(link.length > LINK_SOFT_MAX)
+  const mode = $derived(linkMode(source, short))
+  const pics = $derived(hasPictures(source))
+  // Never a `#s=` link for a set with pictures.
+  const link = $derived(source && mode === 'long' ? shareLink(source, base) : pics && short ? 'pending' : '')
+  const long = $derived(pics || link.length > LINK_SOFT_MAX)
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   $effect(() => {
@@ -36,8 +40,27 @@
     if (!cloudEnabled()) return link
     making = true
     try {
-      return shortLink(await shortIdFor(source, encodeShare(source)), base)
+      let payload = encodeShare(source)
+      let toSend = source
+      if (!payloadFits(payload) && pics) {
+        // Shared copy only: shrink the pictures again (the saved set is untouched).
+        const { shrinkDataUrl } = await import('../../lib/images')
+        const d = splitImages(source)
+        const small = new Map<number, string>()
+        for (const [n, u] of d.images) small.set(n, await shrinkDataUrl(u))
+        toSend = joinImages(d.text, small)
+        payload = encodeShare(toSend)
+      }
+      if (!payloadFits(payload)) {
+        toast('Bộ quá nặng để tạo link. Gửi tệp HTML')
+        return ''
+      }
+      return shortLink(await shortIdFor(toSend, payload), base)
     } catch {
+      if (pics) {
+        toast('Không tạo được liên kết. Hãy gửi tệp HTML')
+        return ''
+      }
       toast('Không tạo được liên kết ngắn, đã dùng liên kết đầy đủ')
       return link
     } finally {
@@ -46,17 +69,19 @@
   }
 
   async function copy(full = false) {
-    if (await copyText(full ? link : await bestLink())) {
+    const url = full ? link : await bestLink()
+    if (url && (await copyText(url))) {
       play('copy')
       toast('Đã sao chép liên kết')
-    } else toast('Không sao chép được. Hãy nhấn giữ liên kết rồi chọn Sao chép.')
+    } else if (url) toast('Không sao chép được. Hãy nhấn giữ liên kết rồi chọn Sao chép.')
   }
 
   async function share() {
     try {
       const t = entry?.title ?? 'Bộ câu hỏi'
       // Link previews can't show per-set info (hash links), so the message itself carries the title.
-      await navigator.share({ title: t, text: `${t}${entry?.count ? ` · ${entry.count} câu` : ''}`, url: await bestLink() })
+      const url = await bestLink()
+      if (url) await navigator.share({ title: t, text: `${t}${entry?.count ? ` · ${entry.count} câu` : ''}`, url })
     } catch {
       // Cancelled by the user.
     }
@@ -74,11 +99,12 @@
   <div class="sections">
     <IndexCard plain tabs={[{ label: 'Liên kết' }]}>
       <div class="stack">
-        {#if long && !short}<p class="warn">Liên kết dài, nên gửi tệp HTML.</p>{/if}
+        {#if pics && !short}<p class="warn">Ảnh chỉ đi kèm khi gửi tệp.</p>
+        {:else if long && !short}<p class="warn">Liên kết dài, nên gửi tệp HTML.</p>{/if}
         <Button variant={long && !short ? 'secondary' : 'primary'} icon="copy" disabled={!link || making} onclick={() => copy()}>
           {making ? 'Đang tạo liên kết…' : 'Sao chép liên kết'}
         </Button>
-        {#if short}<Button icon="copy" disabled={!link} onclick={() => copy(true)}>Liên kết đầy đủ</Button>{/if}
+        {#if short && !pics}<Button icon="copy" disabled={!link} onclick={() => copy(true)}>Liên kết đầy đủ</Button>{/if}
         {#if canShare}<Button icon="next" disabled={!link || making} onclick={share}>Chia sẻ</Button>{/if}
       </div>
     </IndexCard>
