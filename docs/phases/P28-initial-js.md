@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 05:45Z
 Needs: P27
 Touches: src/core/share.ts and its callers, src/core/parse.ts / src/core/embeds/index.ts (lazy parsers), vite.config.ts
 Model: Sonnet 5.5 · medium — mechanical lazy-loading, measured by tests/e2e/bundle.mjs
