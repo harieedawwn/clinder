@@ -33,6 +33,7 @@ export async function ingestText(text: string): Promise<string | null> {
 
 export async function openFileInto(file: File | null): Promise<string | null> {
   if (!file) return null
+  if (/\.zip$/i.test(file.name)) return openFilesInto([file])
   if (file.size > 3_000_000) {
     toast('Tệp quá lớn. Hãy chọn tệp dưới 3 MB.')
     return null
@@ -40,9 +41,19 @@ export async function openFileInto(file: File | null): Promise<string | null> {
   return ingestText(await readFileText(file))
 }
 
-/** From the library: pick a file, then open the editor with it. */
-export async function startWithFile(file?: File | null): Promise<void> {
-  const text = await openFileInto(file === undefined ? await pickFile() : file)
+/** A .zip, or a .txt dropped together with pictures, opens as one set; a single plain file takes the normal path. */
+export async function openFilesInto(files: File[]): Promise<string | null> {
+  if (files.length === 1 && !/\.zip$/i.test(files[0].name)) return openFileInto(files[0])
+  if (!files.length) return null
+  const { openPictureSet } = await import('./pictureset')
+  return openPictureSet(files)
+}
+
+export const pickZip = (): Promise<File | null> => pickFile('.zip,application/zip,application/x-zip-compressed')
+
+/** From the library: pick a file (or drop several), then open the editor with it. */
+export async function startWithFile(file?: File | File[] | null): Promise<void> {
+  const text = Array.isArray(file) ? await openFilesInto(file) : await openFileInto(file === undefined ? await pickFile() : file)
   if (text !== null) {
     draft.text = text
     go('/new')
@@ -57,4 +68,8 @@ export async function startWithClipboard(): Promise<void> {
     else return
   } else toast('Không đọc được bộ nhớ tạm. Hãy nhấn giữ trong ô rồi chọn Dán.')
   go('/new')
+}
+
+export async function startWithZip(): Promise<void> {
+  await startWithFile(await pickZip())
 }

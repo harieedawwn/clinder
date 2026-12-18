@@ -4,7 +4,7 @@
   import { cropText, refNumbers, refsIn, setCrop, type Crop } from '../../core/images'
   import { cleanPart, parse } from '../../core/parse'
   import { pickFile, readClipboard } from '../../lib/clipboard'
-  import { ingestText, openFileInto } from '../../lib/ingest'
+  import { ingestText, openFileInto, openFilesInto, pickZip } from '../../lib/ingest'
   import { getSet, saveSet } from '../../state/library.svelte'
   import { go, leaveGuard } from '../../state/router.svelte'
   import { draft, library_ui } from '../../state/session.svelte'
@@ -196,13 +196,18 @@
   }
 
   const openFile = async () => apply(await openFileInto(await pickFile()))
+  const openZip = async () => {
+    const f = await pickZip()
+    if (f) await apply(await openFilesInto([f]))
+  }
 
   async function drop(e: DragEvent) {
     e.preventDefault()
     dragging = false
-    const f = e.dataTransfer?.files?.[0] ?? null
-    if (f?.type.startsWith('image/')) return void (await addNew(f))
-    await apply(await openFileInto(f))
+    const files = [...(e.dataTransfer?.files ?? [])]
+    const f = files[0] ?? null
+    if (files.length === 1 && f?.type.startsWith('image/')) return void (await addNew(f))
+    await apply(await openFilesInto(files))
   }
 
   async function save() {
@@ -260,6 +265,7 @@
       {#if source.trim()}<Button icon="paste" onclick={pasteMore}>Dán phần tiếp</Button>{/if}
       <Button icon="image" onclick={() => addNew()}>Thêm ảnh</Button>
       <Button icon="file" onclick={openFile}>Mở tệp</Button>
+      <Button variant="quiet" icon="file" onclick={openZip}>Mở tệp .zip</Button>
       <Button variant="primary" icon="check" disabled={!canSave} onclick={save}>Lưu</Button>
     </div>
   </div>

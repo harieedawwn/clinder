@@ -65,7 +65,7 @@
   const dropFile = (e: DragEvent) => {
     e.preventDefault()
     dragging = false
-    void startWithFile(e.dataTransfer?.files?.[0] ?? null)
+    void startWithFile([...(e.dataTransfer?.files ?? [])])
   }
 
   let renaming = $state<SetEntry | null>(null)

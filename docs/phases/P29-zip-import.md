@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-18T08:32:21Z
+Status: DONE
 Needs: -
 Touches: src/lib/zip.ts (new), src/lib/ingest.ts, src/views/Home/** (file picker/drop only), src/views/Editor/** (file picker/drop only), src/core/parse.ts (file-name refs), public/clinder-guide.md (Ảnh section), src/core/*.test.ts, tests/e2e/images.mjs
 Model: Sonnet 5.5 · medium — small, fully specified, testable
@@ -35,8 +35,12 @@ text + the pictures. Opening it gives a finished set with pictures, no manual at
   - Never put image data in the text.
 
 ## Done when
-- [ ] Unit tests: zip reader (stored + deflate, macOS zip with __MACOSX, nested folder, bad path rejected, caps); matching by file name, by number, unnumbered fill, conflicts, rewrite to `anh:N`.
-- [ ] e2e: open a script-made zip (text referencing one picture by file name and one by number) → both show; HTML export still shows them.
-- [ ] Guide example parses (guide test); initial JS unchanged (zip code lazy); `npm run verify` passes.
+- [x] Unit tests: zip reader (stored + deflate, macOS zip with __MACOSX, nested folder, bad path rejected, caps); matching by file name, by number, unnumbered fill, conflicts, rewrite to `anh:N`.
+- [x] e2e: open a script-made zip (text referencing one picture by file name and one by number) → both show; HTML export still shows them.
+- [x] Guide example parses (guide test); initial JS unchanged (zip code lazy); `npm run verify` passes.
 
 ## Log
+- Added src/lib/zip.ts (reader), src/core/zipmatch.ts (pure matching), src/lib/pictureset.ts (lazy glue); ingest.ts: openFilesInto/startWithZip.
+- No parse.ts change: named refs are rewritten to `anh:N` before parsing. Several .txt in a zip → largest, toast note.
+- UI: "Mở tệp .zip" on EmptyDesk and Editor; drop of .zip or .txt + pictures on Home/Editor. Guide §5.7 extended.
+- Zip64 / encrypted zips rejected with a toast. Tests: zip.test.ts, zipmatch.test.ts, e2e images.mjs (zip case). Initial JS unchanged.

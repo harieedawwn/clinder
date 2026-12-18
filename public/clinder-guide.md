@@ -400,6 +400,11 @@ Dựa vào hình, bước sóng của sóng là bao nhiêu?
 ?? Khoảng cách giữa hai đỉnh liên tiếp là một bước sóng.
 ```
 
+**Khi tài liệu có hình mà câu hỏi cần, và người dùng chưa nói xử lý ảnh thế nào:**
+- AI **chạy được code và tạo được tệp**: hỏi MỘT câu ngắn trước khi viết — có muốn kèm ảnh trong một tệp `.zip` không (mặc định: có). Nếu có: tự cắt từng hình cần dùng, đặt tên rõ (vd. `hinh-3-2.png`), nhắc bằng tên tệp `![Hình 3.2](anh:hinh-3-2.png)`, rồi trả MỘT tệp `.zip` gồm tệp bộ câu hỏi `.txt` + các ảnh.
+- AI **không tạo được tệp**: không hỏi; viết `anh:N` như trên và kết thúc bằng một dòng báo ảnh cần thêm, vd. "Ảnh cần thêm: ảnh 1 = trang 12, ảnh 2 = trang 15".
+- Không bao giờ đưa dữ liệu ảnh vào văn bản.
+
 ## 6. Chọn công cụ theo môn
 
 | Môn | Nên dùng nhiều |
