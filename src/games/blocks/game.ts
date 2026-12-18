@@ -3,20 +3,25 @@ import { canPlace, lineCount, N, wouldClear } from '../../core/blocks/board'
 import type { TrayPiece } from '../../core/blocks/dealer'
 import { size } from '../../core/blocks/pieces'
 import { placePiece, type MoveResult, type RunState } from '../../core/blocks/run'
+import { effects } from '../../core/blocks/upgrades'
 import * as draw from './draw'
 import { clearEnd, drawClear, drawDrop, dropEnd, T, type Clear, type Drop } from './fx'
 import { layout, type Layout } from './layout'
 import { clamp01, easeInOut, easeOut, lerp } from './motion'
-import { readTheme, type Theme } from './palette'
+import { inkAlpha, readTheme, type Theme } from './palette'
 
 export interface GameEvents {
   pick(): void
   invalid(): void
   /** Logic already applied; visuals follow. */
   move(r: MoveResult): void
+  /** A tool charge is waiting and the player tapped its target (a tray slot, or a board cell). */
+  target(t: { slot: number } | { x: number; y: number }): void
+  /** Giữ chỗ: a tray piece was tapped (slot) or the held piece (-1). */
+  hold(slot: number): void
 }
 
-interface Drag { slot: number; px: number; py: number; lift: number; start: number; from: { x: number; y: number; s: number } }
+interface Drag { slot: number; x0: number; y0: number; px: number; py: number; lift: number; start: number; from: { x: number; y: number; s: number } }
 interface Back { slot: number; from: { x: number; y: number; s: number }; start: number }
 
 /** Counts rAF callbacks (idle check: must stay flat while nothing moves). */
@@ -35,6 +40,10 @@ export class Game {
   private shakeAt = -1e9
   private gridInk = 0
   reduced = false
+  /** Waiting tool: taps pick its target instead of dragging. */
+  pickMode: 'rotate' | 'cell' | null = null
+  private w = 0
+  private h = 0
   /** Test hook: paint a fixed moment (ms, performance.now clock). */
   debugNow: number | null = null
   lastDropAt = 0
@@ -61,7 +70,25 @@ export class Game {
     this.canvas.width = Math.round(w * dpr)
     this.canvas.height = Math.round(h * dpr)
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    this.L = layout(w, h)
+    this.w = w
+    this.h = h
+    this.L = layout(w, h, this.run.tray.length, this.hasHold())
+    this.kick()
+  }
+
+  private hasHold = (): boolean => effects(this.run).hold
+
+  /** Re-fit when the tray grew (Khối đơn) or the hold slot appeared. */
+  private fit(): void {
+    const n = this.run.tray.length
+    const hold = this.hasHold()
+    if (this.L && this.w && this.L.slots.length !== n + (hold ? 1 : 0)) this.L = layout(this.w, this.h, n, hold)
+  }
+
+  /** Break these board cells into flakes (a tool, a rescue, a wiped row). The board has already changed. */
+  burst(cells: { i: number; ink: number }[], rows: number[] = []): void {
+    if (!cells.length) return
+    this.clears.push({ start: performance.now(), cells, rows, cols: [], ink: cells[0].ink, multi: false, reduced: this.reduced, flakes: null })
     this.kick()
   }
 
@@ -73,6 +100,7 @@ export class Game {
   /** New run or tray from outside (restart, tools): redraw, slide the tray in. */
   setRun(run: RunState, dealt = true): void {
     this.run = run
+    this.fit()
     this.drag = null
     this.drops = []
     this.clears = []
@@ -91,6 +119,7 @@ export class Game {
     frameCounter.n++
     if (this.debugNow !== null) now = this.debugNow
     if (!this.L) return
+    this.fit()
     this.paint(now)
     if (this.busy(now)) this.kick()
   }
@@ -151,17 +180,30 @@ export class Game {
   }
 
   private down = (e: PointerEvent): void => {
-    if (this.drag || this.run.over) return
+    if (this.drag) return
+    this.fit()
     const [x, y] = this.local(e)
+    if (this.pickMode === 'cell') {
+      const cx = Math.floor((x - this.L.bx) / this.L.c)
+      const cy = Math.floor((y - this.L.by) / this.L.c)
+      if (cx >= 0 && cy >= 0 && cx < N && cy < N) this.ev.target({ x: cx, y: cy })
+      return
+    }
     const slot = this.L.slots.findIndex((r) => x >= r.x - 6 && x <= r.x + r.w + 6 && y >= r.y - 10 && y <= r.y + r.h + 10)
+    if (this.hasHold() && slot === this.run.tray.length) {
+      if (this.run.hold) this.ev.hold(-1)
+      return
+    }
     const p = slot >= 0 ? this.run.tray[slot] : null
     if (!p) return
+    if (this.pickMode === 'rotate') return void this.ev.target({ slot })
+    if (this.run.over) return
     e.preventDefault()
     this.canvas.setPointerCapture(e.pointerId)
     this.backs = this.backs.filter((b) => b.slot !== slot)
     // finger hides the piece on touch: float it 1.5 cells above; mouse holds it at the cursor
     const lift = e.pointerType === 'mouse' ? 0 : this.L.c * 1.5
-    this.drag = { slot, px: x, py: y, lift, start: performance.now(), from: this.slotPos(slot, p, this.L.ts) }
+    this.drag = { slot, x0: x, y0: y, px: x, py: y, lift, start: performance.now(), from: this.slotPos(slot, p, this.L.ts) }
     this.ev.pick()
     this.kick()
   }
@@ -183,7 +225,12 @@ export class Game {
     const at = this.target()
     const from = this.dragPos(now)
     const slot = this.drag.slot
+    const tap = Math.hypot(x - this.drag.x0, y - this.drag.y0) < 8
     this.drag = null
+    if (tap && this.hasHold()) {
+      this.kick()
+      return this.ev.hold(slot)
+    }
     if (!at) {
       this.backs.push({ slot, from, start: now })
       this.ev.invalid()
@@ -204,6 +251,7 @@ export class Game {
       if (this.run.chain.level >= 3) this.gridInk = piece.ink
     }
     if (this.run.chain.level < 3) this.gridInk = 0
+    if (r.wiped?.length) this.clears.push({ start: now + 320, cells: r.wiped, rows: [r.wipedRow!], cols: [], ink: piece.ink, multi: false, reduced: this.reduced, flakes: null })
     if (r.dealt) this.trayIn.start = dropEnd(this.drops[this.drops.length - 1], this.reduced)
     this.ev.move(r)
     this.kick()
@@ -217,6 +265,20 @@ export class Game {
   }
 
   // ---------- paint ----------
+
+  /** Outline what the waiting tool can act on. */
+  private paintTargets(g: CanvasRenderingContext2D, t: Theme): void {
+    const { L } = this
+    g.save()
+    g.lineWidth = 2
+    g.strokeStyle = inkAlpha(t, 0.75)
+    if (this.pickMode === 'cell') {
+      this.run.board.forEach((v, i) => v && g.strokeRect(L.bx + (i % N) * L.c + 2, L.by + Math.floor(i / N) * L.c + 2, L.c - 4, L.c - 4))
+    } else {
+      this.run.tray.forEach((p, i) => p && g.strokeRect(L.slots[i].x + 3, L.slots[i].y + 3, L.slots[i].w - 6, L.slots[i].h - 6))
+    }
+    g.restore()
+  }
 
   private paint(now: number): void {
     const { g, L, theme: t } = this
@@ -261,6 +323,22 @@ export class Game {
       const dy = (1 - k) * L.c * 2
       draw.piece(g, inks[p.ink - 1], p.cells, rest.x, rest.y + dy, rest.s, this.reduced ? clamp01((now - this.trayIn.start) / 120) : k)
     })
+
+    if (this.hasHold()) {
+      const r = L.slots[this.run.tray.length]
+      g.save()
+      g.setLineDash([5, 4])
+      g.lineWidth = 1.5
+      g.strokeStyle = inkAlpha(t, 0.4)
+      g.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8)
+      g.restore()
+      const h = this.run.hold
+      if (h) {
+        const pos = this.slotPos(this.run.tray.length, h, L.ts)
+        draw.piece(g, inks[h.ink - 1], h.cells, pos.x, pos.y, pos.s)
+      }
+    }
+    if (this.pickMode) this.paintTargets(g, t)
 
     if (this.drag) {
       const p = this.run.tray[this.drag.slot]!

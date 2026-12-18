@@ -1,42 +1,71 @@
-// Local persistence for the lab: the run (autosaved after every move) and records.
+// Local persistence (IndexedDB, per set): the run is saved after every placement, records survive "Chơi lại".
+import { del, get, set } from 'idb-keyval'
 import { deserialize, serialize, type RunState } from '../../core/blocks/run'
 
-const RUN = 'clinder.blocks.run'
-const REC = 'clinder.blocks.records'
+const runKey = (setId: string) => `clinder.blocks.run:${setId}`
+const recKey = (setId: string) => `clinder.blocks.rec:${setId}`
 
-export interface Records { best: number; chain: number; daily: { day: string; score: number } | null }
+export interface Records {
+  best: number
+  chain: number
+  /** Best "Lượt ngày" score per local date (YYYY-MM-DD). */
+  daily: Record<string, number>
+}
 
-export function loadRun(): RunState | null {
+export const emptyRecords = (): Records => ({ best: 0, chain: 0, daily: {} })
+
+export async function loadRun(setId: string): Promise<RunState | null> {
   try {
-    const t = localStorage.getItem(RUN)
+    const t = await get<string>(runKey(setId))
     return t ? deserialize(t) : null
   } catch {
     return null
   }
 }
 
-export function saveRun(run: RunState): void {
+export async function saveRun(setId: string, run: RunState): Promise<void> {
   try {
-    localStorage.setItem(RUN, serialize(run))
+    await set(runKey(setId), serialize(run))
   } catch {
     // storage full or blocked: the run just isn't resumable
   }
 }
 
-export function loadRecords(): Records {
+/** "Bỏ lượt", or a finished run: nothing to resume. */
+export async function clearRun(setId: string): Promise<void> {
   try {
-    const r = JSON.parse(localStorage.getItem(REC) ?? 'null') as Records | null
-    if (r && typeof r.best === 'number') return r
+    await del(runKey(setId))
   } catch {
     // ignore
   }
-  return { best: 0, chain: 0, daily: null }
 }
 
-export function saveRecords(r: Records): void {
+export async function loadRecords(setId: string): Promise<Records> {
   try {
-    localStorage.setItem(REC, JSON.stringify(r))
+    const r = await get<Records>(recKey(setId))
+    if (r && typeof r.best === 'number') return { best: r.best, chain: r.chain ?? 0, daily: r.daily ?? {} }
   } catch {
     // ignore
   }
+  return emptyRecords()
+}
+
+export async function saveRecords(setId: string, r: Records): Promise<void> {
+  try {
+    await set(recKey(setId), { best: r.best, chain: r.chain, daily: { ...r.daily } })
+  } catch {
+    // ignore
+  }
+}
+
+/** Fold a run into the records; returns what was beaten. */
+export function bump(r: Records, run: RunState): { best: boolean; chain: boolean; daily: boolean } {
+  const out = { best: run.score > r.best, chain: run.chain.best > r.chain, daily: false }
+  r.best = Math.max(r.best, run.score)
+  r.chain = Math.max(r.chain, run.chain.best)
+  if (run.day && run.score > (r.daily[run.day] ?? 0)) {
+    r.daily[run.day] = run.score
+    out.daily = true
+  }
+  return out
 }

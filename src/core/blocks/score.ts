@@ -20,10 +20,12 @@ export const multiplier = (level: number) => Math.min(5, 1 + 0.5 * level)
 
 /**
  * Advance the chain for one placement. Returns the multiplier applied to this move's line bonus.
- * A clear within every 3 consecutive placements keeps the chain; 3 placements without one reset it.
+ * A clear within every `window` (3) consecutive placements keeps the chain; that many without one reset it.
+ * `start` is the level a fresh chain begins at (upgrade Khởi chuỗi).
  */
-export function stepChain(c: Chain, cleared: number): number {
+export function stepChain(c: Chain, cleared: number, window = 3, start = 0): number {
   if (cleared > 0) {
+    if (c.level === 0) c.level = start
     const mult = multiplier(c.level)
     c.level++
     c.since = 0
@@ -31,7 +33,7 @@ export function stepChain(c: Chain, cleared: number): number {
     return mult
   }
   c.since++
-  if (c.since >= 3) c.level = 0
+  if (c.since >= window) c.level = 0
   return 1
 }
 

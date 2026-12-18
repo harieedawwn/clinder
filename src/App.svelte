@@ -40,9 +40,9 @@
     if ((router.route.name === 'new' || router.route.name === 'edit') && !Editor) void import('./views/Editor/Editor.svelte').then((m) => (Editor = m.default))
   })
 
-  let BlocksLab = $state<Component | null>(null)
+  let BlocksRun = $state<Component<{ id?: string }> | null>(null)
   $effect(() => {
-    if (router.route.name === 'lab-blocks' && !BlocksLab) void import('./games/blocks/BlocksLab.svelte').then((m) => (BlocksLab = m.default))
+    if ((router.route.name === 'lab-blocks' || router.route.name === 'blocks') && !BlocksRun) void import('./games/blocks/BlocksRun.svelte').then((m) => (BlocksRun = m.default))
   })
 
 </script>
@@ -66,7 +66,9 @@
     {:else if router.route.name === 'read'}
       <Read id={router.route.id} section={router.route.section} />
     {:else if router.route.name === 'lab-blocks'}
-      {#if BlocksLab}<BlocksLab />{/if}
+      {#if BlocksRun}<BlocksRun />{/if}
+    {:else if router.route.name === 'blocks'}
+      {#if BlocksRun}{#key router.route.id}<BlocksRun id={router.route.id} />{/key}{/if}
     {:else if router.route.name === 'result'}
       <Result id={router.route.id} />
     {:else}

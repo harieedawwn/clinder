@@ -8,13 +8,15 @@ export interface Layout {
   bx: number
   by: number
   c: number
+  /** Tray slots; with the Giữ chỗ upgrade the last one is the hold slot. */
   slots: Rect[]
   /** Cell size of pieces resting in the tray. */
   ts: number
   wide: boolean
 }
 
-export function layout(W: number, H: number): Layout {
+export function layout(W: number, H: number, n = 3, hold = false): Layout {
+  const k = n + (hold ? 1 : 0)
   const pad = Math.max(8, Math.min(W, H) * 0.03)
   const wide = W > H * 1.15
   let B: number
@@ -29,12 +31,12 @@ export function layout(W: number, H: number): Layout {
     const tw = B * 0.4
     bx = Math.round((W - B - tw - pad) / 2)
     by = Math.round((H - B) / 2)
-    for (let i = 0; i < 3; i++) slots.push({ x: bx + B + pad, y: by + (i * B) / 3, w: tw, h: B / 3 })
+    for (let i = 0; i < k; i++) slots.push({ x: bx + B + pad, y: by + (i * B) / k, w: tw, h: B / k })
   } else {
     const th = B * 0.38
     bx = Math.round((W - B) / 2)
     by = Math.round(Math.max(pad, (H - B - th - pad) / 2))
-    for (let i = 0; i < 3; i++) slots.push({ x: bx + (i * B) / 3, y: by + B + pad, w: B / 3, h: th })
+    for (let i = 0; i < k; i++) slots.push({ x: bx + (i * B) / k, y: by + B + pad, w: B / k, h: th })
   }
   const ts = Math.min(c * 0.5, ...slots.map((s) => Math.min(s.w, s.h) / 5.6))
   return { W, H, bx, by, c, slots, ts, wide }
