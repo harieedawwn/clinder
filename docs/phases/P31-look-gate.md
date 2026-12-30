@@ -1,6 +1,6 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 15:38
 Needs: -
-Touches: src/lab/look/** (new), src/state/router.svelte.ts (lab route), src/App.svelte (lab route), scripts/look/** (new), public/look/** (preview assets)
+Touches: src/lab/look/** (new), src/main.ts (lab entry; router/App left to P30), scripts/look/** (new), public/look/** (preview assets), docs/ref/look-gate-*.png
 Model: Opus 5.5 · medium — first-time aesthetics; this page decides the whole v3 look
 Chain: no
 Deploy: yes (hidden route #/lab/look) · Screenshots: ≤ 8, as 2 contact sheets (light, dark), also committed as docs/ref/look-gate-light.png / -dark.png
