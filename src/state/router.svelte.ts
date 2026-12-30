@@ -18,6 +18,7 @@ export type Route =
   | { name: 'guide' }
   | { name: 'shared'; payload: string }
   | { name: 'lab-blocks' }
+  | { name: 'lab-dig' }
 
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#/, '')
@@ -27,6 +28,7 @@ export function parseHash(hash: string): Route {
   if (a === 'new') return { name: 'new' }
   if (a === 'guide') return { name: 'guide' }
   if (a === 'lab' && b === 'blocks') return { name: 'lab-blocks' }
+  if (a === 'lab' && b === 'dig') return { name: 'lab-dig' }
   if (a === 'key' && id) return { name: 'key', id, paper: c === 'de' }
   if (a === 'read' && id) return { name: 'read', id, section: /^\d+$/.test(c) ? Number(c) : undefined }
   if ((a === 'edit' || a === 'play' || a === 'result' || a === 'review' || a === 'blocks') && id) return { name: a, id }

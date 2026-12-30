@@ -47,14 +47,19 @@ export function unlockAudio(): void {
   if (ctx.state === 'suspended') void ctx.resume()
 }
 
+/** The running context, or null while sound is off or still locked (src/lib/sfx plays its own files on it). */
+export function audio(): AudioContext | null {
+  return settings.sound ? ctx : null
+}
+
 /** Kept for API compatibility: synthesized cues need no preloading. */
 export function preloadSounds(): void {}
 
-interface Tick { freq: number; q?: number; dur?: number; gain: number }
-interface Body { freq: number; drop?: number; decay: number; gain: number; tone?: number }
+export interface Tick { freq: number; q?: number; dur?: number; gain: number }
+export interface Body { freq: number; drop?: number; decay: number; gain: number; tone?: number }
 
 /** Contact transient: very short band-passed noise. */
-function tick(t: number, k: Tick): void {
+export function tick(t: number, k: Tick): void {
   if (!ctx || !out || !noise) return
   const src = ctx.createBufferSource()
   src.buffer = noise
@@ -72,7 +77,7 @@ function tick(t: number, k: Tick): void {
 }
 
 /** Body: triangle with a fast downward pitch blip, low-passed, exponential decay. */
-function body(t: number, b: Body): void {
+export function body(t: number, b: Body): void {
   if (!ctx || !out) return
   const f = b.freq * (0.97 + Math.random() * 0.06) // small variation so repeats don't feel robotic
   const osc = ctx.createOscillator()
@@ -93,13 +98,13 @@ function body(t: number, b: Body): void {
 }
 
 /** One "thock" = tick + body. */
-function thock(t: number, freq: number, decay: number, gain: number, tickFreq = 2600, tone?: number): void {
+export function thock(t: number, freq: number, decay: number, gain: number, tickFreq = 2600, tone?: number): void {
   tick(t, { freq: tickFreq, gain: gain * 0.55 })
   body(t, { freq, decay, gain, tone })
 }
 
 /** Filtered noise sweep (card sliding). */
-function sweep(t: number, from: number, to: number, dur: number, gain: number): void {
+export function sweep(t: number, from: number, to: number, dur: number, gain: number): void {
   if (!ctx || !out || !noise) return
   const src = ctx.createBufferSource()
   src.buffer = noise
