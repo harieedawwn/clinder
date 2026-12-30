@@ -10,6 +10,8 @@ export const PALETTES = {
   dust: ['#fff4d8', '#ffd98a', '#e2b07c', '#c29a7a', '#a68c84', '#dccdc0'],
   void: ['#fdf0ff', '#efb8ff', '#b878ff', '#6d3fd0', '#35215f', '#8f7cc0'],
   nuke: ['#ffffff', '#fff0a0', '#ffc044', '#f0713a', '#94505a', '#e8d6c8'],
+  ice: ['#ffffff', '#dff8ff', '#8fe3f2', '#5aa7f0', '#4a5a9e', '#d6e6f4'],
+  leaf: ['#f7ffe0', '#d4f58a', '#7fd37a', '#2f8f7a', '#4a5a5e', '#cfe0cc'],
 } as const
 export type Palette = keyof typeof PALETTES
 const NAMES = Object.keys(PALETTES) as Palette[]

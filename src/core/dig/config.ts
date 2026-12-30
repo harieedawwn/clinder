@@ -1,6 +1,6 @@
 // Every tunable number of Xếp khối v3 (docs/spec/blocks-v3.md). Playtest tuning edits this file and the bomb data only.
 
-export const WORLD = 24
+export const WORLD = 40
 /** The starting pit is PIT0 × PIT0 cells in the middle of the world. */
 export const PIT0 = 2
 export const TRAY = 3

@@ -22,7 +22,8 @@ export function carve(world: World, ox: number, oy: number, rows: string[]): Wor
   return world
 }
 
-export const rockWorld = (kind: number = STONE): World => emptyWorld(kind)
+// tests draw on a 24×24 board: the rules work at any size, and the drawings stay small
+export const rockWorld = (kind: number = STONE): World => emptyWorld(kind, 24, 24)
 
 /** A fresh run whose world is replaced by solid `kind` with the pit drawn by `rows` at (ox, oy). */
 export function testRun(rows: string[], kind: number = STONE, ox = 10, oy = 10, seed = 1): RunState {

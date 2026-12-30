@@ -11,18 +11,19 @@ import type { BombView } from '../gl/bombs'
 import type { Stage } from '../gl/stage'
 import { cellX, cellZ } from '../gl/tiles'
 import type { Fx } from './presets'
+import { SHOWS } from './shows'
 import type { Palette } from './smoke'
 
 export type Blast = Extract<DigEvent, { e: 'exploded' }>
 export interface Timing { next: number; end: number; impact: number }
-type Motion = (s: Stage, ev: Blast, fx: Fx, bomb: BombView | null) => Timing
+export type Motion = (s: Stage, ev: Blast, fx: Fx, bomb: BombView | null) => Timing
 
 const ORE_COL = rgb(GOLD)
 const strata = new Map(Object.entries(GROUND).map(([k, g]) => [Number(k), [g.cap, ...g.layers].map(rgb)]))
-const share = (s: Stage) => (s.reduced ? 0.4 : [0.45, 0.7, 1][s.quality])
+export const share = (s: Stage) => (s.reduced ? 0.4 : [0.45, 0.7, 1][s.quality])
 
 /** Everything that happens when the blast reaches one cell. */
-function hitCell(s: Stage, c: HitCell, fx: Fx, ox: number, oz: number, power = fx.power): void {
+export function hitCell(s: Stage, c: HitCell, fx: Fx, ox: number, oz: number, power = fx.power): void {
   const x = cellX(c.i)
   const z = cellZ(c.i)
   const n = Math.ceil(fx.debris * share(s))
@@ -40,7 +41,7 @@ function hitCell(s: Stage, c: HitCell, fx: Fx, ox: number, oz: number, power = f
 }
 
 /** Cells break in a front that runs outward from (ox, oz). */
-function front(s: Stage, cells: HitCell[], fx: Fx, ox: number, oz: number, delay = 0): number {
+export function front(s: Stage, cells: HitCell[], fx: Fx, ox: number, oz: number, delay = 0): number {
   let end = 0
   for (const c of cells) {
     const t = delay + Math.hypot(cellX(c.i) - ox, cellZ(c.i) - oz) * fx.wave
@@ -50,10 +51,10 @@ function front(s: Stage, cells: HitCell[], fx: Fx, ox: number, oz: number, delay
   return end
 }
 
-const radiusOf = (cells: HitCell[], ox: number, oz: number) => cells.reduce((r, c) => Math.max(r, Math.hypot(cellX(c.i) - ox, cellZ(c.i) - oz)), 0.8) + 0.5
+export const radiusOf = (cells: HitCell[], ox: number, oz: number) => cells.reduce((r, c) => Math.max(r, Math.hypot(cellX(c.i) - ox, cellZ(c.i) - oz)), 0.8) + 0.5
 
 /** Fire that jumps out, slows at once and turns to smoke. */
-function fireball(s: Stage, x: number, z: number, fx: Fx, scale = 1, palette: Palette = fx.palette): void {
+export function fireball(s: Stage, x: number, z: number, fx: Fx, scale = 1, palette: Palette = fx.palette): void {
   const n = Math.ceil(fx.puffs * scale * share(s))
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + Math.random() * 0.7
@@ -66,7 +67,7 @@ function fireball(s: Stage, x: number, z: number, fx: Fx, scale = 1, palette: Pa
 }
 
 /** Freeze, light, star, ring, shake: the frame where it goes off. */
-function impact(s: Stage, x: number, z: number, r: number, fx: Fx, hot: [string, string] = ['#ffe06a', '#ff9a3a']): void {
+export function impact(s: Stage, x: number, z: number, r: number, fx: Fx, hot: [string, string] = ['#ffe06a', '#ff9a3a']): void {
   s.flat.spawn('star', x, 0.7, z, fx.star, 0.15, hot[0], hot[1])
   s.flare(x, z, r + fx.reach, fx.light, 0.42)
   s.sparks.burst(x, 0.5, z, Math.ceil(fx.sparks * share(s)), 9 + fx.star * 2.4)
@@ -83,7 +84,7 @@ function impact(s: Stage, x: number, z: number, r: number, fx: Fx, hot: [string,
 }
 
 /** The casing swells, squashes and flickers white, faster and faster. */
-function windUp(s: Stage, bomb: BombView | null, secs: number, swell = 0.16): void {
+export function windUp(s: Stage, bomb: BombView | null, secs: number, swell = 0.16): void {
   if (!bomb) return
   const n = Math.ceil(secs * 60)
   for (let k = 0; k <= n; k++) {
@@ -276,4 +277,4 @@ const nuke: Motion = (s, ev, fx, bomb) => {
   return { impact: T, next: Math.max(T + 0.6, end), end: Math.max(T, end) + 1.5 }
 }
 
-export const MOTIONS: Record<Fx['motion'], Motion> = { burst, drill, void: voidPull, nuke }
+export const MOTIONS: Record<Fx['motion'], Motion> = { burst, drill, void: voidPull, nuke, ...SHOWS }

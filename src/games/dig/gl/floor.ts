@@ -64,7 +64,7 @@ const SHADOW_FRAG = /* glsl */ `
 varying vec3 vP;
 uniform float uGround;
 void main() {
-  vec2 q = abs(vP.xz - vec2(.9, -.2)) - 11.4;
+  vec2 q = abs(vP.xz - vec2(.9, -.2)) - ${(SIZE / 2 - 0.6).toFixed(1)};
   float d = length(max(q, 0.));
   gl_FragColor = vec4(.10, .07, .16, uGround * (1. - smoothstep(0., 2.6, d)));
 }`
@@ -87,7 +87,7 @@ export class Floor {
       new THREE.ShaderMaterial({ uniforms: { ...shared, uBands: { value: BEDROCK.map((h) => new THREE.Vector3(...rgb(h))) } }, vertexShader: VERT, fragmentShader: ROCK_FRAG }),
     )
     const shade = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2).translate(0, -1.72, 0),
+      new THREE.PlaneGeometry(SIZE + 16, SIZE + 16).rotateX(-Math.PI / 2).translate(0, -1.72, 0),
       new THREE.ShaderMaterial({ uniforms: { uGround: this.ground }, vertexShader: VERT, fragmentShader: SHADOW_FRAG, transparent: true, depthWrite: false }),
     )
     shade.renderOrder = -1

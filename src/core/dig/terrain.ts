@@ -71,9 +71,9 @@ export function genWorld(seed: number): World {
       // between square and round rings
       const d = (Math.max(dx, dy) + Math.hypot(dx, dy)) / 2
       const r = d + warp(x, y) * 1.4
-      let kind: number = r < 3.6 ? DIRT : r < 5.6 ? GRAVEL : r < 8.2 ? STONE : r < 11.6 ? METAL : CORE
-      if (r >= 5.6 && r < 10.5 && frost(x, y) > 0.3) kind = ICE
-      if (d >= 2.5 && d < 12 && vein(x, y) > 0.5) kind = ORE
+      let kind: number = r < 3.6 ? DIRT : r < 6.4 ? GRAVEL : r < 10.5 ? STONE : r < 16 ? METAL : CORE
+      if (r >= 6.4 && r < 14 && frost(x, y) > 0.3) kind = ICE
+      if (d >= 2.5 && d < 19 && vein(x, y) > 0.5) kind = ORE
       // the first ring is always soft, so the first bomb visibly opens the pit
       if (Math.max(dx, dy) <= 2) kind = DIRT
       setCell(world, y * w + x, kind)

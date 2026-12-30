@@ -22,6 +22,10 @@ import { Stage } from './gl/stage'
 import { boxOf, Tray } from './tray'
 
 export interface Hooks {
+  /** The engine made a move; its events are about to be shown. */
+  acted: (events: DigEvent[]) => void
+  /** A bomb in hand was tapped, not dragged. */
+  tapped: (index: number) => void
   /** An event reached the screen: update the HUD now. */
   event: (e: DigEvent) => void
   /** A coin landed on the counter. */
@@ -36,7 +40,7 @@ export interface Hooks {
 
 type Drag =
   | { what: 'piece'; id: number; slot: number; t: number; from: THREE.Vector3; fromSize: number; pos: THREE.Vector3; at: { x: number; y: number } | null }
-  | { what: 'bomb'; id: number; index: number; type: BombId; view: BombView; pos: THREE.Vector3; at: number; dir: Dir; ox: number; oz: number }
+  | { what: 'bomb'; id: number; index: number; type: BombId; view: BombView; pos: THREE.Vector3; at: number; dir: Dir; ox: number; oz: number; sx: number; sy: number; moved: boolean }
   | { what: 'look'; id: number }
 
 const V = new THREE.Vector3()
@@ -70,6 +74,7 @@ export class Game {
     this.stage.warm()
   }
 
+  /** Loads a run as it stands (new or resumed). */
   setRun(run: RunState): void {
     this.run = run
     this.dropDrag()
@@ -117,6 +122,7 @@ export class Game {
 
   /** Show events one after another; each says how long the next must wait. */
   play(events: DigEvent[]): void {
+    this.hooks.acted(events)
     if (events.some((e) => e.e === 'exploded')) {
       this.busy = true
       this.hooks.busy(true)
@@ -202,6 +208,31 @@ export class Game {
 
   // ---- input ----
 
+  /** Keyboard: point the bomb being carried. */
+  turn(dir: Dir): void {
+    const d = this.drag
+    if (d?.what !== 'bomb') return
+    d.dir = dir
+    d.ox = d.pos.x
+    d.oz = d.pos.z
+    this.aimBomb(d)
+    this.stage.wake()
+  }
+
+  /** Keyboard: put back whatever is under the pointer. */
+  cancelDrag(): void {
+    const slot = this.drag?.what === 'piece' ? this.drag.slot : -1
+    this.dropDrag()
+    if (slot >= 0) this.tray.bounce(slot)
+    this.stage.wake()
+  }
+
+  /** Levels changed in the Xưởng: armed bombs wear the new casing. */
+  refreshArmed(): void {
+    for (const b of this.run.armed) this.stage.bombs.arm(b.at, b.type, levelOf(this.run, b.type), b.dir, aimed(this.run, b.type), this.run.world.ink[b.at] > 0)
+    this.stage.wake()
+  }
+
   private point(e: PointerEvent): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -243,7 +274,7 @@ export class Game {
     const p = this.point(e)
     const pos = this.stage.rig.ground(p.x, p.y, 0)
     this.pointers.set(e.pointerId, p)
-    this.drag = { what: 'bomb', id: e.pointerId, index, type, view, pos, at: -1, dir: 0, ox: pos.x, oz: pos.z }
+    this.drag = { what: 'bomb', id: e.pointerId, index, type, view, pos, at: -1, dir: 0, ox: pos.x, oz: pos.z, sx: p.x, sy: p.y, moved: false }
     cue('pick')
     this.hooks.carrying(index)
     this.follow(e, p)
@@ -259,6 +290,7 @@ export class Game {
       this.stage.rig.pinch(now / this.pinch)
       this.pinch = now
     } else if (this.drag?.id === e.pointerId) {
+      if (this.drag.what === 'bomb' && Math.hypot(p.x - this.drag.sx, p.y - this.drag.sy) > 8) this.drag.moved = true
       if (this.drag.what === 'look') this.stage.rig.lean(p.x - old.x, p.y - old.y)
       else this.follow(e, p)
     }
@@ -360,9 +392,10 @@ export class Game {
         if (d.t > 0.18) cue('nope')
       }
     } else if (d.what === 'bomb') {
-      const events = d.at >= 0 && !this.blocked ? arm(this.run, d.index, d.at, d.dir) : null
+      const events = d.moved && d.at >= 0 && !this.blocked ? arm(this.run, d.index, d.at, d.dir) : null
       if (events) this.play(events)
-      else if (d.pos.distanceTo(V.set(d.ox, 0, d.oz)) > 0.1) cue('nope')
+      else if (d.moved) cue('nope')
+      else this.hooks.tapped(d.index)
     }
     this.stage.wake()
   }

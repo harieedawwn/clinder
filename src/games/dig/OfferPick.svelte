@@ -6,7 +6,7 @@
   import { TIER_COL } from './gl/bombModels'
   import { shapeMap } from './shape'
 
-  let { choices, inv, slots, last, level, art, onpick, onskip }: {
+  let { choices, inv, slots, last, level, art, onpick, onskip, rerolls = 0, onreroll }: {
     choices: BombId[]
     inv: BombId[]
     slots: number
@@ -15,6 +15,8 @@
     art: (id: BombId) => string
     onpick: (i: number, replace?: number) => void
     onskip: () => void
+    rerolls?: number
+    onreroll?: () => void
   } = $props()
 
   let swap = $state(-1)
@@ -42,7 +44,10 @@
         </button>
       {/each}
     </div>
-    <Button variant="quiet" onclick={onskip}>Lấy 2 xu thay bom</Button><!-- slop-ok: game verb -->
+    <div class="more">
+      {#if rerolls}<Button onclick={() => onreroll?.()}>Đổi 3 quả khác ({rerolls})</Button>{/if}
+      <Button variant="quiet" onclick={onskip}>Lấy 2 xu thay bom</Button><!-- slop-ok: game verb -->
+    </div>
   {:else}
     <div class="hand">
       {#each inv as id, k (k)}
@@ -63,6 +68,7 @@
   }
   h2 { font-size: var(--fs-xl); font-weight: 600; text-align: center; text-wrap: balance; }
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-width: 0; }
   .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .card {
     display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 8px; min-width: 0;

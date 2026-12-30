@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte'
   import { kindCounts, sectionCounts, selectItems, STUDY_KINDS } from '../../core/attempt'
   import { bloom } from '../../lib/motion'
-  import { blockItems } from '../../core/blocks/pool'
+  import { poolIds } from '../../core/dig/learn'
   import { mindCards } from '../../core/mindcards'
   import { availableModes, type ModeInfo } from '../../modes/registry'
   import { isScored, type QuizSet } from '../../core/types'
@@ -43,7 +43,7 @@
   const sections = $derived(quiz ? sectionCounts(quiz, PLAYABLE) : [])
   const pool = $derived(quiz ? selectItems(quiz, { ...opt, count: 0 }, PLAYABLE).length : 0)
   const picked = $derived(quiz ? selectItems(quiz, opt, PLAYABLE) : [])
-  const blocks = $derived(quiz ? blockItems(quiz).length : 0)
+  const blocks = $derived(quiz ? poolIds(quiz).length : 0)
   const info = $derived<ModeInfo>({ scored: quiz ? quiz.items.filter((it) => PLAYABLE.has(it.kind)).length : entry.count, study: studyCount, mind: mindCount, blocks })
   const modes = $derived(availableModes(info))
   const mindUsed = $derived(mindCount > 0 && (mindOn || studyCount === 0))

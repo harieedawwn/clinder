@@ -50,14 +50,9 @@
     else if (n === 'shared' && !Shared) void import('./views/Shared/Shared.svelte').then((m) => (Shared = m.default))
   })
 
-  let BlocksRun = $state<Component<{ id?: string }> | null>(null)
+  let DigRun = $state<Component<{ id?: string }> | null>(null)
   $effect(() => {
-    if ((router.route.name === 'lab-blocks' || router.route.name === 'blocks') && !BlocksRun) void import('./games/blocks/BlocksRun.svelte').then((m) => (BlocksRun = m.default))
-  })
-
-  let DigRun = $state<Component | null>(null)
-  $effect(() => {
-    if (router.route.name === 'lab-dig' && !DigRun) void import('./games/dig/DigRun.svelte').then((m) => (DigRun = m.default))
+    if ((router.route.name === 'lab-dig' || router.route.name === 'blocks') && !DigRun) void import('./games/dig/DigRun.svelte').then((m) => (DigRun = m.default))
   })
 
 </script>
@@ -78,12 +73,10 @@
       {#if Key}<Key id={router.route.id} paper={router.route.paper} />{/if}
     {:else if router.route.name === 'read'}
       {#if Read}<Read id={router.route.id} section={router.route.section} />{/if}
-    {:else if router.route.name === 'lab-blocks'}
-      {#if BlocksRun}<BlocksRun />{/if}
     {:else if router.route.name === 'lab-dig'}
       {#if DigRun}<DigRun />{/if}
     {:else if router.route.name === 'blocks'}
-      {#if BlocksRun}{#key router.route.id}<BlocksRun id={router.route.id} />{/key}{/if}
+      {#if DigRun}{#key router.route.id}<DigRun id={router.route.id} />{/key}{/if}
     {:else if router.route.name === 'result'}
       {#if Result}<Result id={router.route.id} />{/if}
     {:else}

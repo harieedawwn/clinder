@@ -1,8 +1,9 @@
 // The one shading model of the game: three hard bands, cool shadows, a rim, crisp cast shadows read from a height map,
 // and light thrown by blasts. Colours are plain sRGB in and out (three's colour management is off for this canvas).
 import * as THREE from 'three'
+import { WORLD } from '../../../core/dig/config'
 
-export const SIZE = 24
+export const SIZE = WORLD
 export const SUN = new THREE.Vector3(-0.5, 0.78, -0.37).normalize()
 
 const dataTex = () => {

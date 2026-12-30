@@ -1,5 +1,5 @@
-// P34: Xếp khối v3 playground (#/lab/dig) with real pointer input. Run after `npm run build`. About a minute on software GL.
-import { check, chromium, failures, serve, watch } from './lib.mjs'
+// Xếp khối (#/lab/dig and #/blocks/<id>) with real pointer input. Run after `npm run build`. A few minutes on software GL.
+import { check, chromium, failures, mcqSource, overflow, seed, serve, watch } from './lib.mjs'
 
 const { srv, url } = await serve()
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -18,7 +18,7 @@ async function open(viewport) {
 const settle = (page) => page.waitForFunction(() => !window.__dig.game.busy && !window.__dig.game.stage.running, null, { timeout: 30000 })
 const spot = (page, i) => page.evaluate((i) => {
   const r = document.querySelector('.dig canvas').getBoundingClientRect()
-  const p = window.__dig.game.stage.rig.screen((i % 24) - 11.5, 0, Math.floor(i / 24) - 11.5)
+  const p = window.__dig.game.stage.rig.screen((i % 40) - 19.5, 0, Math.floor(i / 40) - 19.5)
   return { x: r.left + p.x, y: r.top + p.y }
 }, i)
 const drag = async (page, from, to) => {
@@ -53,7 +53,7 @@ async function phone() {
   check('piece lands where it was dropped', await page.evaluate((i) => window.__dig.run().stats.placed === 1 && window.__dig.game.stage.board.ink[i] > 0, plan.floor))
   // drag a bomb in and set it off
   const box = await page.locator('.slot').first().boundingBox()
-  await drag(page, { x: box.x + 25, y: box.y + 25 }, await spot(page, plan.floor + 25))
+  await drag(page, { x: box.x + 25, y: box.y + 25 }, await spot(page, plan.floor + 41))
   await settle(page)
   check('bomb is armed', await page.evaluate(() => window.__dig.run().armed.length === 1))
   await page.locator('.boom').click()
@@ -91,7 +91,7 @@ async function every() {
         d.widen(r)
         r.world.kind.forEach((v, i) => { r.world.ink[i] = v === 0 && i % 3 ? (i % 6) + 1 : 0 })
         r.levels = { [ids[k]]: (k % 3) + 1 }
-        r.armed = [{ type: ids[k], at: 12 * 24 + 12, dir: k % 4 }, { type: ids[(k + 7) % 24], at: 11 * 24 + 11, dir: 1 }]
+        r.armed = [{ type: ids[k], at: 20 * 40 + 20, dir: k % 4 }, { type: ids[(k + 7) % 24], at: 19 * 40 + 19, dir: 1 }]
       })
       d.game.explode()
       for (let t = 0; t < 40 && d.game.busy; t++) s.advance(250)
@@ -99,7 +99,7 @@ async function every() {
       const w = d.run().world
       const ok = !d.game.busy && w.kind.every((v, i) => v === s.terrain.kind[i] && w.ink[i] === s.board.ink[i])
       if (!ok) bad.push(ids[k])
-      if (k % 3 === 2) d.tweak((r) => { r.ask = null; r.offer = null; r.status = 'playing'; r.world.kind.forEach((v, i) => { if (v === 0 && Math.max(Math.abs((i % 24) - 12), Math.abs(Math.floor(i / 24) - 12)) > 3) { r.world.kind[i] = 1 + (i % 7); r.world.hp[i] = [0, 1, 2, 3, 3, 2, 5, 8][r.world.kind[i]] } }) })
+      if (k % 3 === 2) d.tweak((r) => { r.ask = null; r.offer = null; r.status = 'playing'; r.world.kind.forEach((v, i) => { if (v === 0 && Math.max(Math.abs((i % 40) - 20), Math.abs(Math.floor(i / 40) - 20)) > 3) { r.world.kind[i] = 1 + (i % 7); r.world.hp[i] = [0, 1, 2, 3, 3, 2, 5, 8][r.world.kind[i]] } }) })
       await new Promise((r) => setTimeout(r))
     }
     return bad
@@ -108,7 +108,109 @@ async function every() {
   await page.close()
 }
 
-await Promise.all([phone(), every()])
+/** Lab panels: the bomb list, the hand, Xưởng and Sổ mỏ with its turntable. */
+async function panels() {
+  const page = await open({ width: 360, height: 780 })
+  await settle(page)
+  await page.getByRole('button', { name: 'Tùy chọn ván' }).click()
+  await page.getByRole('menuitem', { name: 'Thử mọi quả bom' }).click()
+  await page.locator('[data-bomb=tia]').click()
+  check('any bomb can be taken in hand', await page.evaluate(() => window.__dig.run().inv.includes('tia')))
+  await page.locator('.slot:not(.empty)').last().click()
+  check('tapping a bomb explains it', await page.locator('.tip').getByText('Tia rộng 3 ô').isVisible())
+  await page.evaluate(() => window.__dig.tweak((r) => { r.coins = 500 }))
+  await page.getByRole('button', { name: 'Xưởng' }).click()
+  await page.locator('li').filter({ hasText: 'Tia' }).getByRole('button').click()
+  check('Xưởng raises a level', await page.evaluate(() => window.__dig.run().levels.tia === 2))
+  const o = await overflow(page)
+  check('Xưởng fits 360', o.sw === o.cw)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Đóng' }).first().click().catch(() => {})
+  // a blast discovers its bomb, then the book can turn it
+  await page.evaluate(() => { const d = window.__dig; d.tweak((r) => { r.armed = [{ type: 'tia', at: 20 * 40 + 20, dir: 0 }] }); d.game.explode(); d.game.stage.advance(8000) })
+  await page.getByRole('button', { name: 'Sổ mỏ' }).click()
+  await page.getByRole('button', { name: 'Tia', exact: true }).click()
+  check('Sổ mỏ shows the turntable', await page.locator('canvas[aria-label="Hình quả bom đang xoay"]').isVisible())
+  await page.close()
+}
+
+/** A real set: the soak bot plays a seeded run to phá đảo, with a reload half way. */
+async function full() {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' })
+  // the same seed every time
+  await ctx.addInitScript(() => { let s = 12345; Math.random = () => ((s = (s * 48271) % 2147483647) - 1) / 2147483646 })
+  const page = await ctx.newPage()
+  watch(page, errors)
+  await seed(page, url, 'e2e-dig', mcqSource(8))
+  const start = async () => {
+    await page.goto(`${url}#/blocks/e2e-dig`)
+    await page.reload()
+    await page.waitForFunction(() => window.__dig, null, { timeout: 20000 })
+    await page.evaluate(() => {
+      const gl = window.__dig.game.stage.renderer.getContext()
+      for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) gl[k] = () => {}
+    })
+  }
+  const play = (steps) => page.evaluate(async (steps) => {
+    const d = window.__dig
+    const { botStep, makeBot } = await d.bot()
+    const bot = (window.__bot ??= makeBot('careful', 5))
+    const s = d.game.stage
+    for (let k = 0; k < steps; k++) {
+      const run = d.run()
+      if (run.status !== 'playing' || (run.won && !run.ask && !run.offer)) break
+      const events = botStep(run, bot)
+      if (!events) break
+      d.act(events)
+      s.advance(100)
+      for (let t = 0; t < 60 && d.game.busy; t++) s.advance(250)
+      s.advance(400)
+      if (k % 20 === 0) await new Promise((r) => setTimeout(r))
+    }
+    s.advance(3000)
+    const r = d.run()
+    return { placed: r.stats.placed, won: r.won, status: r.status, kind: r.world.kind.join(''), coins: r.coins }
+  }, steps)
+
+  await start()
+  const half = await play(60)
+  await page.waitForTimeout(500)
+  await start()
+  const back = await page.evaluate(() => { const r = window.__dig.run(); return { placed: r.stats.placed, kind: r.world.kind.join(''), coins: r.coins } })
+  check('a reload resumes the run', half.placed > 5 && back.placed === half.placed && back.kind === half.kind && back.coins === half.coins)
+  let end = half
+  for (let k = 0; k < 12 && !end.won && end.status === 'playing'; k++) end = await play(100)
+  check('the seeded run reaches phá đảo', end.won)
+  await page.locator('.crater').waitFor({ timeout: 10000 }).catch(() => {})
+  check('the phá đảo panel offers the test', await page.locator('.crater').getByRole('button', { name: 'Làm bài' }).isVisible())
+  check('records are kept', await page.evaluate(() => window.__dig.records().fastestMs !== null && window.__dig.records().bestScore > 0))
+  await page.locator('.crater').getByRole('button', { name: 'Chơi tiếp' }).click()
+  check('play goes on after phá đảo', await page.evaluate(() => !document.querySelector('.crater')))
+  await ctx.close()
+}
+
+async function desktop() {
+  const page = await open({ width: 1440, height: 900 })
+  await settle(page)
+  check('desktop: canvas fills the window', await page.evaluate(() => document.querySelector('.dig canvas').getBoundingClientRect().width === document.documentElement.clientWidth))
+  check('desktop: controls dock on the right', await page.evaluate(() => document.querySelector('.head').getBoundingClientRect().left >= 1440 - 345))
+  const plan = await page.evaluate(() => {
+    const d = window.__dig
+    d.tweak((r) => { r.tray[0] = { id: 'I1-0', ink: 2 } })
+    const c = d.game.tray.centre(0)
+    return { x: c.x, y: c.y + document.querySelector('.dig canvas').getBoundingClientRect().top, floor: d.run().world.kind.indexOf(0) }
+  })
+  await settle(page)
+  await drag(page, plan, await spot(page, plan.floor))
+  await settle(page)
+  check('desktop: mouse places a piece', await page.evaluate(() => window.__dig.run().stats.placed === 1))
+  await page.keyboard.press('KeyX')
+  check('desktop: X opens Xưởng', await page.getByRole('dialog', { name: 'Xưởng' }).isVisible())
+  await page.close()
+}
+
+await Promise.all([phone(), every(), panels(), desktop()])
+await full()
 check(`no console errors ${errors.slice(0, 3).join(' | ')}`, errors.length === 0)
 await browser.close()
 srv.close()

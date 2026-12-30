@@ -201,6 +201,7 @@ export class Stage {
       u.set(u.x + (pit.x - u.x) * k, u.y + (pit.z - u.y) * k, u.z + (pit.hx - u.z) * k, u.w + (pit.hz - u.w) * k)
       alive = true
     }
+    this.terrain.reveal(this.rig.reachOnGround() + 3)
     this.shared.uFall.value = 1 - (tall.value - 1) * 1.1
     this.rig.lens(this.purse.x, this.purse.y, this.coins.target)
     this.shared.uLine.value = Math.min(0.045, this.rig.upp * 1.5)
@@ -284,16 +285,26 @@ export class Stage {
 
   /** A bomb drawn alone, for buttons and cards. */
   portrait(id: BombId, lv: Lv, px = 160): string {
+    const c = document.createElement('canvas')
+    c.width = c.height = px
+    c.getContext('2d')!.putImageData(this.pixels(id, lv, px), 0, 0)
+    return c.toDataURL()
+  }
+
+  /** The same picture seen from `yaw`, for the turntable of Sổ mỏ. */
+  pixels(id: BombId, lv: Lv, px: number, yaw = id === 'khoan' ? -0.9 : 0.25): ImageData {
     const geo = bombGeometry(id, lv)
     const rt = new THREE.WebGLRenderTarget(px, px, { samples: 4 })
     const scene = new THREE.Scene()
     const g = new THREE.Group()
     g.add(new THREE.Mesh(geo, this.solid), new THREE.Mesh(geo, this.hull))
-    g.rotation.y = id === 'khoan' ? -0.9 : 0.25
+    g.rotation.y = yaw
     scene.add(g)
     geo.computeBoundingBox()
     const b = geo.boundingBox!
-    const r = Math.max(b.max.y - b.min.y, b.max.x - b.min.x, b.max.z - b.min.z) * 0.6
+    // wide enough for any angle
+    const wide = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z))
+    const r = Math.max((b.max.y - b.min.y) * 0.6, wide * 1.04)
     const cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, 20)
     const y = (b.max.y + b.min.y) / 2
     cam.position.set(0, y + 3.2, 5)
@@ -311,13 +322,9 @@ export class Stage {
     s.uCast.value = 1
     ;[s.uLine.value, s.uDim.value, s.uBlast.value.w] = keep
     rt.dispose()
-    const c = document.createElement('canvas')
-    c.width = c.height = px
-    const ctx = c.getContext('2d')!
-    const img = ctx.createImageData(px, px)
+    const img = new ImageData(px, px)
     for (let row = 0; row < px; row++) img.data.set(buf.subarray((px - 1 - row) * px * 4, (px - row) * px * 4), row * px * 4)
-    ctx.putImageData(img, 0, 0)
-    return c.toDataURL()
+    return img
   }
 
   /** Puts everything loose away (new run). */

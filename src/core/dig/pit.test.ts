@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { WORLD } from './config'
 import { SHAPE_BY_ID, SHAPES, SIZES } from './pieces'
 import { canPlace, fitsAnywhere, fullRuns, lineMap, occupancy, simulate } from './pit'
 import { area, FLOOR, genWorld, LAYERS, DIRT, ORE } from './terrain'
@@ -82,14 +83,14 @@ describe('world', () => {
       let ringLayers = [0, 0]
       let ringCells = [0, 0]
       for (let i = 0; i < w.kind.length; i++) {
-        const d = Math.max(Math.abs((i % 24) - 11.5), Math.abs(Math.floor(i / 24) - 11.5))
+        const d = Math.max(Math.abs((i % WORLD) - (WORLD - 1) / 2), Math.abs(Math.floor(i / WORLD) - (WORLD - 1) / 2))
         if (d === 0.5) expect(w.kind[i]).toBe(FLOOR)
         else {
           expect(w.hp[i]).toBe(LAYERS[w.kind[i]])
           if (d <= 1.5) expect(w.kind[i]).toBe(DIRT)
         }
         if (w.kind[i] === ORE && d <= 4.5) near++
-        const ring = d < 4 ? 0 : d > 8 ? 1 : -1
+        const ring = d < 4 ? 0 : d > 11 ? 1 : -1
         if (ring >= 0) {
           ringLayers[ring] += w.hp[i]
           ringCells[ring]++

@@ -127,7 +127,11 @@ interface Batch {
   state: THREE.InstancedBufferAttribute
   solid: THREE.Mesh
   hull: THREE.Mesh
+  /** Distance from the middle of each instance, ascending. */
+  reach: Float32Array
 }
+
+const ringOf = (i: number) => Math.max(Math.abs((i % SIZE) + 0.5 - SIZE / 2), Math.abs(Math.floor(i / SIZE) + 0.5 - SIZE / 2))
 
 interface Anim { from: number; t: number; punch: number }
 
@@ -141,6 +145,7 @@ export class Terrain {
   private batches = new Map<number, Batch>()
   private slot = new Int16Array(SIZE * SIZE)
   private born = new Uint8Array(SIZE * SIZE)
+  private radius: number = SIZE
   private anims = new Map<number, Anim>()
   private geos = new Map<number, THREE.BufferGeometry>()
 
@@ -173,6 +178,8 @@ export class Terrain {
   private batch(kind: number, cells: number[]): Batch {
     let src = this.geos.get(kind)
     if (!src) this.geos.set(kind, (src = columnGeometry(kind)))
+    cells.sort((a, b) => ringOf(a) - ringOf(b))
+    const reach = Float32Array.from(cells, ringOf)
     const geo = new THREE.InstancedBufferGeometry()
     for (const [name, attr] of Object.entries(src.attributes)) geo.setAttribute(name, attr)
     geo.instanceCount = cells.length
@@ -195,7 +202,28 @@ export class Terrain {
       m.frustumCulled = false
       this.group.add(m)
     }
-    return { state, solid, hull }
+    const batch = { state, solid, hull, reach }
+    this.clip(batch)
+    return batch
+  }
+
+  /** Draw only the cells within `radius` (Chebyshev) of the middle: the world is far bigger than any screen. */
+  reveal(radius: number): void {
+    const r = Math.ceil(radius)
+    if (r === this.radius) return
+    this.radius = r
+    for (const b of this.batches.values()) this.clip(b)
+  }
+
+  private clip(b: Batch): void {
+    let lo = 0
+    let hi = b.reach.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (b.reach[mid] <= this.radius) lo = mid + 1
+      else hi = mid
+    }
+    ;(b.solid.geometry as THREE.InstancedBufferGeometry).instanceCount = lo
   }
 
   private write(i: number, flash: number, squash: number): void {

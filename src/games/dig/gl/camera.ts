@@ -25,6 +25,7 @@ export class Rig {
   private now = { x: 0, z: 0, d: 30, yaw: 0, pitch: PITCH, zoom: 1, kick: 0 }
   private look = { yaw: 0, pitch: 0, zoom: 1, held: false }
   private spin = 0
+  private probe = new THREE.Vector3()
   private trauma = 0
   private shakeT = 0
   private box = { x0: -1, x1: 1, z0: -1, z1: 1 }
@@ -60,8 +61,9 @@ export class Rig {
     const rh = Math.max(80, f.h - f.top - f.bottom)
     const b = this.box
     if (this.orbiting) {
-      const r = SIZE * 1.5
-      this.goal = { x: 0, z: 0, d: (Math.max(r / f.w, (r * 0.7) / rh) * f.h) / (2 * TAN) }
+      // the whole crater with a generous border
+      const r = Math.min(SIZE, Math.max(20, Math.max(b.x1 - b.x0, b.z1 - b.z0) + 10)) * 1.4
+      this.goal = { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, d: (Math.max(r / rw, (r * 0.7) / rh) * f.h) / (2 * TAN) }
       return
     }
     // never closer than 7 cells across; the margin shows where the next blast can go
@@ -178,6 +180,17 @@ export class Rig {
   screen(x: number, y: number, z: number): { x: number; y: number } {
     const v = new THREE.Vector3(x, y, z).project(this.cam)
     return { x: (v.x * 0.5 + 0.5) * this.frame.w, y: (0.5 - v.y * 0.5) * this.frame.h }
+  }
+
+  /** Chebyshev distance from the world's middle to the farthest ground on screen. */
+  reachOnGround(): number {
+    const f = this.frame
+    let r = 0
+    for (const [x, y] of [[0, 0], [f.w, 0], [0, f.h], [f.w, f.h]]) {
+      const p = this.ground(x, y, 0, this.probe)
+      r = Math.max(r, Math.abs(p.x), Math.abs(p.z))
+    }
+    return r
   }
 
   get pitch(): number {

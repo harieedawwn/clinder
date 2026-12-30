@@ -1,27 +1,20 @@
 // Bomb casings, built in code. A model stands on y = 0 inside one cell and points to −z when it is aimed.
-// Adding a bomb = one entry in MODELS; until then a type shows its tier's plain casing.
+// The four reference bombs live here, the rest in casings.ts.
 import * as THREE from 'three'
-import { BOMBS, type BombId, type Lv } from '../../../core/dig/bombs'
+import type { BombId, Lv } from '../../../core/dig/bombs'
+import { CASINGS } from './casings'
 import { ball, box, build, crystal, lathe, part, repaint, ring, tube, type Look } from './geo'
+import { fuse, TIER_COL, type Parts } from './kit'
 
-export const TIER_COL: Record<number, string> = { 1: '#a9b4c6', 2: '#6fcf7c', 3: '#5aa7f0', 4: '#a97bf0', 5: '#f6c044' }
+export { TIER_COL }
 const IRON = '#39405a'
 const STEEL = '#a9b4c6'
 const COPPER = '#d98d56'
 const GOLD = '#f6c044'
 const CREAM = '#fff0d2'
 
-type Parts = THREE.BufferGeometry[]
 const shiny: Look = { gloss: 1 }
 const lamp: Look = { glow: 1 }
-
-/** Rope that leans out of the cap, with a live tip. */
-function fuse(out: Parts, y: number, lean = 1): void {
-  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, y, 0), new THREE.Vector3(0.02, y + 0.2, 0), new THREE.Vector3(0.17 * lean, y + 0.2, -0.06))
-  out.push(part(new THREE.TubeGeometry(curve, 8, 0.028, 6), '#e8d3a4'))
-  out.push(part(ball(0.06, 1).translate(0.17 * lean, y + 0.205, -0.06), '#ffb13d', lamp))
-  out.push(part(ball(0.032, 1).translate(0.18 * lean, y + 0.225, -0.06), '#fff6c8', lamp))
-}
 
 function round(lv: Lv): Parts {
   const out: Parts = [part(ball(0.33, 3).translate(0, 0.34, 0), IRON, shiny)]
@@ -103,27 +96,14 @@ function nuke(lv: Lv): Parts {
   return out
 }
 
-/** Plain casing in the tier's colour, bigger and with more hardware as the tier goes up. */
-function plain(tier: number, lv: Lv): Parts {
-  const c = TIER_COL[tier]
-  const r = 0.26 + tier * 0.02
-  const out: Parts = [part(ball(r, 3).translate(0, r + 0.02, 0), c, shiny)]
-  for (let k = 0; k <= Math.min(2, tier - 1); k++) out.push(part(ring(r, 0.03, 36).rotateX(Math.PI / 2).rotateZ(k * 1.05).translate(0, r + 0.02, 0), IRON, shiny))
-  out.push(part(tube(0.1, 0.13, 0.1).translate(0, r * 2 + 0.03, 0), IRON, shiny))
-  if (tier >= 3) out.push(part(ball(0.07, 2).translate(0, r * 2 + 0.1, 0), '#fff6c8', lamp))
-  else fuse(out, r * 2 + 0.06)
-  if (lv > 0) out.push(part(ring(r * 1.12, 0.03, 36).rotateX(Math.PI / 2 - 0.35).translate(0, r + 0.02, 0), lv === 2 ? GOLD : COPPER, shiny))
-  return out
-}
-
-const MODELS: Partial<Record<BombId, (lv: Lv) => Parts>> = { tron: round, khoan: drill, hoden: blackHole, hatnhan: nuke }
+const MODELS = { ...CASINGS, tron: round, khoan: drill, hoden: blackHole, hatnhan: nuke } as Record<BombId, (lv: Lv) => Parts>
 
 const cache = new Map<string, THREE.BufferGeometry>()
 
 export function bombGeometry(id: BombId, lv: Lv): THREE.BufferGeometry {
   const key = id + lv
   let g = cache.get(key)
-  if (!g) cache.set(key, (g = build(MODELS[id]?.(lv) ?? plain(BOMBS[id].tier, lv))))
+  if (!g) cache.set(key, (g = build(MODELS[id](lv))))
   return g
 }
 

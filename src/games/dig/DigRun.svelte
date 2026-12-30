@@ -1,65 +1,112 @@
 <script lang="ts">
-  // Xếp khối v3 on screen: the 3D pit, and around it the few controls that are plain HTML. For now it runs as the
-  // #/lab/dig playground; docs/phases/P35 connects sets, saving, Xưởng and the end screens.
+  // Xếp khối on screen: the 3D pit and everything around it. Route #/blocks/<setId>; #/lab/dig is the same game on the
+  // sample questions, with shortcuts in its menu and nothing saved.
   import { onMount } from 'svelte'
-  import type { BombId } from '../../core/dig/bombs'
+  import type { BombId, Lv } from '../../core/dig/bombs'
   import { levelOf } from '../../core/dig/blast'
-  import { chargeCap, MAX_CHARGES } from '../../core/dig/config'
+  import { chargeCap, MAX_CHARGES, MIN_ITEMS } from '../../core/dig/config'
+  import { masteredCount, type Order } from '../../core/dig/learn'
   import { answer, canBurst, startBurst } from '../../core/dig/quiz'
-  import { choose, skipOffer } from '../../core/dig/shop'
+  import { emptyRecords, updateRecords } from '../../core/dig/records'
+  import { newRun } from '../../core/dig/run'
+  import { buy, type Ware } from '../../core/dig/shop'
   import { area } from '../../core/dig/terrain'
   import type { DigEvent, RunState } from '../../core/dig/types'
   import type { Item } from '../../core/types'
   import { decodeBlasts, loadBlasts } from '../../lib/sfx/blasts'
-  import { cue } from '../../lib/sfx/dig'
+  import { loadProgress } from '../../state/progress.svelte'
+  import { go } from '../../state/router.svelte'
+  import { startOptions } from '../../state/session.svelte'
   import { motionReduced } from '../../state/settings.svelte'
   import Button from '../../ui/Button.svelte'
-  import Menu from '../../ui/Menu.svelte'
-  import QuestionCard, { type Revealed } from '../shared/QuestionCard.svelte'
-  import BombSlots from './BombSlots.svelte'
-  import EnergyBar from './EnergyBar.svelte'
+  import type { Revealed } from '../shared/QuestionCard.svelte'
+  import { recordAnswer } from '../shared/record'
+  import BombInfo from './BombInfo.svelte'
   import { Game } from './game'
   import { NIGHT } from './gl/palette'
   import { frames } from './gl/stage'
-  import { charge, labRun, maxLevels, refill, sampleItems, widen } from './lab'
-  import OfferPick from './OfferPick.svelte'
+  import Hud from './Hud.svelte'
+  import Overlays from './Overlays.svelte'
+  import { loadItems } from './items'
+  import { DOCK, place } from './layout'
+  import { charge, give, labRun, maxLevels, refill, widen } from './lab'
+  import Sheets from './Sheets.svelte'
+  import { clearRun, loadOrder, loadRecords, loadRun, saveOrder, saveRecords, saveRun } from './store'
+
+  let { id = '' }: { id?: string } = $props()
 
   let canvas: HTMLCanvasElement
   let field: HTMLDivElement
-  let head: HTMLDivElement
-  let foot: HTMLDivElement
-  let purse: HTMLSpanElement
+  let head = $state<HTMLDivElement>()
+  let foot = $state<HTMLDivElement>()
+  let purse = $state<HTMLSpanElement>()
+  let endBox = $state<HTMLDivElement>()
   let game: Game | null = null
   let run = $state.raw() as RunState
   let items = new Map<string, Item>()
+  let records = $state.raw(emptyRecords())
+  let clock = 0
 
   let ready = $state(false)
   let failed = $state('')
   let busy = $state(false)
   let carrying = $state(-1)
-  let orbit = $state(false)
   let coins = $state(0)
   let bump = $state(0)
+  let version = $state(0)
   let snap = $state.raw(empty())
   let ask = $state.raw<{ item: Item; seed: number; left: number; rescue: boolean } | null>(null)
+  let orbit = $state(false)
+  let winning = $state(false)
+  let order = $state<Order>('smart')
+  let shop = $state(false)
+  let book = $state(false)
+  let prefs = $state(false)
+  let picker = $state(false)
+  let quit = $state(false)
+  let inspect = $state(-1)
   let pictures = new Map<string, string>()
 
+  const won = $derived(winning && !busy && !ask && !snap.offer && !snap.over)
+  const paused = $derived(shop || book || prefs || picker || quit)
+
   function empty() {
-    return { charges: 0, part: 0, inv: [] as BombId[], slots: 4, armed: 0, offer: null as RunState['offer'], canAsk: false, over: false, wide: 0 }
+    return { charges: 0, part: 0, inv: [] as BombId[], slots: 3, armed: 0, offer: null as RunState['offer'], canAsk: false, over: false, rerolls: 0 }
   }
 
   /** Everything the controls show, read from the engine once the picture has caught up. */
   function sync() {
     snap = {
       charges: run.charges, part: run.charges >= MAX_CHARGES ? 0 : Math.min(1, run.energy / chargeCap(area(run.world))),
-      inv: [...run.inv], slots: run.slots, armed: run.armed.length, offer: run.offer, canAsk: canBurst(run), over: run.status === 'over', wide: area(run.world),
+      inv: [...run.inv], slots: run.slots, armed: run.armed.length, offer: run.offer, canAsk: canBurst(run), over: run.status === 'over', rerolls: run.rerolls,
     }
+    coins = run.coins
+    version++
   }
+
+  const askOf = (itemId: string, left: number, rescue: boolean) => ({ item: items.get(itemId)!, seed: (Math.random() * 2 ** 32) >>> 0, left, rescue })
 
   function onEvent(e: DigEvent) {
     if (e.e === 'charged') snap = { ...snap, charges: e.charges, part: 0 }
-    else if (e.e === 'asked') ask = { item: items.get(e.item)!, seed: (Math.random() * 2 ** 32) >>> 0, left: e.left, rescue: e.mode === 'rescue' }
+    else if (e.e === 'answered') ask = null
+    else if (e.e === 'asked') ask = askOf(e.item, e.left, e.mode === 'rescue')
     else if (e.e === 'armed') snap = { ...snap, inv: [...run.inv], armed: run.armed.length }
+  }
+
+  /** Right after every move: keep the book, the set's progress and the save up to date. */
+  function acted(events: DigEvent[]) {
+    const now = performance.now()
+    run.playMs += Math.min(60_000, Math.round(now - clock))
+    clock = now
+    inspect = -1
+    for (const e of events) {
+      if (e.e === 'answered' && id) recordAnswer(e.item, e.score)
+      else if (e.e === 'phaDao') winning = true
+    }
+    records = updateRecords(records, run, events)
+    if (!id) return
+    saveRecords(records)
+    saveRun(id, run)
   }
 
   function act(events: DigEvent[] | null) {
@@ -67,7 +114,7 @@
   }
 
   function openQuestions() {
-    if (!busy) act(startBurst(run))
+    if (!busy && !paused) act(startBurst(run))
   }
 
   function resolved(r: Revealed) {
@@ -75,26 +122,45 @@
     act(answer(run, r.score, r.hinted))
   }
 
-  function pick(i: number, replace?: number) {
-    act(choose(run, i, replace))
+  function purchase(what: Ware, type?: BombId) {
+    const events = buy(run, what, type)
+    act(events)
+    if (events && what === 'level') game?.refreshArmed()
   }
 
-  function art(id: BombId): string {
-    const lv = levelOf(run, id)
-    const key = id + lv
+  const level = (type: BombId) => levelOf(run, type)
+
+  function art(type: BombId): string {
+    const lv = levelOf(run, type)
+    const key = type + lv
     let src = pictures.get(key)
-    if (!src && game) pictures.set(key, (src = game.stage.portrait(id, lv)))
+    if (!src && game) pictures.set(key, (src = game.stage.portrait(type, lv)))
     return src ?? ''
   }
 
-  function fresh() {
-    run = labRun([...items.keys()])
-    coins = 0
-    ask = null
-    orbit = false
-    game?.orbit(false)
+  const draw = (type: BombId, lv: Lv, px: number, yaw: number) => game!.stage.pixels(type, lv, px, yaw)
+
+  /** In hand first, then every type met before. */
+  const upgradable = $derived(ready ? [...new Set([...snap.inv, ...(Object.keys(records.bombs) as BombId[])])] : [])
+
+  function show(state: RunState) {
+    run = state
+    run.learn.order = order
+    clock = performance.now()
+    ask = run.ask ? askOf(run.ask.item, run.ask.left, run.ask.mode === 'rescue') : null
+    winning = false
+    inspect = -1
+    look(false)
     game?.setRun(run)
     sync()
+  }
+
+  function fresh() {
+    if (id) clearRun(id)
+    const seed = (Math.random() * 2 ** 31) | 0
+    const next = id ? newRun([...items.keys()], seed, order)! : labRun([...items.keys()], seed)
+    show(next)
+    if (id) saveRun(id, next)
   }
 
   /** Lab shortcut: change the engine state, then show it. */
@@ -111,28 +177,40 @@
     layout()
   }
 
-  const menu = [
-    { label: 'Lấy lại 4 quả bom', run: () => tweak(refill) },
-    { label: 'Nạp đầy năng lượng', run: () => tweak(charge) },
-    { label: 'Mở rộng hố', run: () => tweak(widen) },
-    { label: 'Đổi bom cấp 1 / cấp 3', run: () => tweak(maxLevels) },
+  $effect(() => {
+    if (won && !orbit) look(true)
+  })
+  $effect(() => {
+    // the crater view makes room for the panel once it has been measured
+    if (endBox) layout()
+  })
+  $effect(() => {
+    const stop = paused
+    if (game) game.locked = stop || orbit
+  })
+  $effect(() => {
+    const next = order
+    if (ready) {
+      run.learn.order = next
+      if (id) saveOrder(next)
+    }
+  })
+
+  const menu = $derived([
+    { label: 'Thứ tự câu hỏi', run: () => (prefs = true) },
     { label: 'Ngắm hố', run: () => look(true) },
-    { label: 'Ván mới', run: fresh },
-  ]
+    { label: 'Bỏ lượt', danger: true, run: () => (quit = true) },
+    ...(id ? [{ label: 'Thư viện', run: () => go('/') }] : [
+      { label: 'Thử mọi quả bom', run: () => (picker = true) },
+      { label: 'Lấy lại 4 quả bom', run: () => tweak(refill) },
+      { label: 'Nạp đầy năng lượng', run: () => tweak(charge) },
+      { label: 'Mở rộng hố', run: () => tweak(widen) },
+      { label: 'Đổi bom cấp 1 / cấp 3', run: () => tweak(maxLevels) },
+    ]),
+  ])
 
   function layout() {
-    if (!game || !field) return
-    const f = field.getBoundingClientRect()
-    const h = head.getBoundingClientRect()
-    const b = foot.getBoundingClientRect()
-    const trayH = Math.max(92, Math.min(124, f.height * 0.16))
-    game.layout(
-      orbit ? { x: 0, y: 0, w: 0, h: 0 } : { x: 0, y: b.top - f.top, w: f.width, h: f.bottom - b.top + 1 },
-      { w: f.width, h: f.height, top: orbit ? 10 : h.bottom - f.top, bottom: orbit ? 70 : f.bottom - b.top, left: 0, right: 0 },
-      { x: 0, y: f.height - trayH, w: f.width, h: trayH },
-    )
-    const p = purse.getBoundingClientRect()
-    game.stage.purse = { x: p.left - f.left + 10, y: p.top - f.top + p.height / 2 }
+    if (game && field && head && foot && purse) place(game, { field, head, foot, purse }, orbit ? (endBox?.offsetHeight ?? 70) : null)
   }
 
   function retheme() {
@@ -141,37 +219,87 @@
     game.stage.reduced = game.stage.rig.reduced = motionReduced()
   }
 
+  function keys(e: KeyboardEvent) {
+    if (!ready || ask || paused || snap.offer || e.ctrlKey || e.metaKey || e.altKey) return
+    const dirs: Record<string, 0 | 1 | 2 | 3> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }
+    if (e.key in dirs && carrying >= 0) game?.turn(dirs[e.key])
+    else if (e.key === 'Escape') game?.cancelDrag()
+    else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) game?.explode()
+    else if (e.code === 'KeyQ') openQuestions()
+    else if (e.code === 'KeyX') shop = true
+    else if (e.code === 'KeyB') book = true
+    else return
+    e.preventDefault()
+  }
+
+  function test() {
+    Object.assign(startOptions, { fresh: true, only: null, study: false, mode: 'test', pick: null, shuffle: true, mixOptions: true })
+    go(`/play/${id}`)
+  }
+
+  const stats = $derived.by(() => {
+    void version
+    return !ready ? [] : [
+      { label: 'Câu đã thuộc', value: masteredCount(run.learn) },
+      { label: 'Bom đã dùng', value: run.stats.bombs },
+      { label: 'Ô đất đã phá', value: run.stats.broken },
+      { label: 'Chuỗi dài nhất', value: run.stats.bestStreak },
+    ]
+  })
+
   onMount(() => {
     let gone = false
     void loadBlasts()
     const ro = new ResizeObserver(() => layout())
     const mo = new MutationObserver(retheme)
-    void sampleItems().then((map) => {
+    const start = async () => {
+      const map = await loadItems(id)
       if (gone) return
+      if (!map || map.size < MIN_ITEMS) {
+        failed = map ? `Xếp khối cần ít nhất ${MIN_ITEMS} câu trắc nghiệm, đúng sai, trả lời ngắn, điền chỗ trống hoặc sắp xếp.` : 'Không tìm thấy bộ câu hỏi này trong thư viện.'
+        return
+      }
       items = map
-      run = labRun([...items.keys()])
+      let saved: RunState | null = null
+      if (id) {
+        await loadProgress(id)
+        ;[records, order] = await Promise.all([loadRecords(), loadOrder()])
+        saved = await loadRun(id, [...items.keys()])
+        if (gone) return
+      }
+      const first = saved ?? (id ? newRun([...items.keys()], (Math.random() * 2 ** 31) | 0, order)! : labRun([...items.keys()]))
       try {
-        game = new Game(canvas, run, {
+        game = new Game(canvas, first, {
+          acted,
           event: onEvent,
           coin: (v) => { coins += v; bump++ },
           settled: () => sync(),
           busy: (on) => (busy = on),
           carrying: (k) => (carrying = k),
+          tapped: (k) => (inspect = inspect === k ? -1 : k),
         })
       } catch {
         failed = 'Trình duyệt này không vẽ được 3D (WebGL).'
         return
       }
       retheme()
-      sync()
       ready = true
-      ro.observe(field)
-      ro.observe(head)
+      show(first)
+      if (id && !saved) saveRun(id, first)
+      if (head && foot) for (const el of [field, head, foot]) ro.observe(el)
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-motion'] })
-      ;(window as unknown as { __dig: unknown }).__dig = { game, frames, run: () => run, sync, act, look, tweak, widen }
-    }, () => (failed = 'Không tải được bộ câu hỏi mẫu. Hãy kiểm tra mạng rồi mở lại.'))
+      ;(window as unknown as { __dig: unknown }).__dig = {
+        game, frames, run: () => run, sync, act, look, tweak, widen, records: () => records,
+        // for the end-to-end script: the soak bot plays the real engine
+        bot: () => import('../../core/dig/bot'),
+      }
+    }
+    void start().catch(() => (failed = 'Không tải được bộ câu hỏi. Hãy kiểm tra mạng rồi mở lại.'))
+    const hide = () => { if (id && ready && document.visibilityState === 'hidden') saveRun(id, run) }
+    document.addEventListener('visibilitychange', hide)
     return () => {
       gone = true
+      document.removeEventListener('visibilitychange', hide)
       ro.disconnect()
       mo.disconnect()
       game?.destroy()
@@ -179,90 +307,54 @@
   })
 </script>
 
-<svelte:window onpointerup={() => void decodeBlasts()} />
+<svelte:window onpointerup={() => void decodeBlasts()} onkeydown={keys} />
 
-<div class="dig" bind:this={field} class:ready style:--night={NIGHT}>
+<div class="dig" bind:this={field} class:ready style:--night={NIGHT} style:--dock="{DOCK}px">
   <canvas bind:this={canvas} aria-label="Hố đào"></canvas>
 
-  <div class="head" bind:this={head} class:gone={orbit}>
-    <div class="row">
-      <span class="coins" bind:this={purse}>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f6c044" stroke="#8a5a1c" stroke-width="1.75" /><path d="M12 7.5v9" stroke="#8a5a1c" stroke-width="2.5" stroke-linecap="round" /></svg>
-        {#key bump}<b class:hop={bump > 0}>{coins}</b>{/key}
-        <span class="sr">xu</span>
-      </span>
-      <Menu items={menu} label="Thử nhanh" />
-    </div>
-    <EnergyBar charges={snap.charges} part={snap.part} disabled={!snap.canAsk || busy} onopen={openQuestions} />
-  </div>
+  <Hud
+    bind:head bind:foot bind:purse gone={orbit} {ready} {busy} {coins} {bump} charges={snap.charges} part={snap.part} canAsk={snap.canAsk}
+    inv={snap.inv} slots={snap.slots} {carrying} armed={snap.armed} {menu} {art} {level}
+    onask={openQuestions} ondrag={(k, e) => game?.carry(k, e)} onboom={() => game?.explode()} onshop={() => (shop = true)} onbook={() => (book = true)}
+  />
 
-  <div class="foot" bind:this={foot} class:gone={orbit}>
-    {#if ready}
-      <BombSlots inv={snap.inv} slots={snap.slots} {carrying} disabled={busy} {art} ondrag={(k, e) => game?.carry(k, e)} />
-      {#if snap.armed && !busy}
-        <button class="boom" onclick={() => game?.explode()} onpointerdown={() => cue('pick')}>Kích nổ</button>
-      {/if}
-    {/if}
-  </div>
-
-  {#if orbit}<div class="done"><Button variant="primary" onclick={() => look(false)}>Chơi tiếp</Button></div>{/if}
-  <p class="turn">Xoay dọc máy để chơi</p>
-  {#if failed}<p class="note" role="alert">{failed}</p>{/if}
-
-  {#if ask}
-    <div class="veil">
-      <div class="ask">
-        <h2>{ask.rescue ? 'Hết chỗ xếp. Trả lời đúng một câu để có bom' : ask.left > 1 ? `Còn ${ask.left} câu` : 'Câu cuối'}</h2>
-        {#key ask.seed}<QuestionCard item={ask.item} seed={ask.seed} onresolve={resolved} />{/key}
-      </div>
-    </div>
-  {:else if snap.offer && !busy}
-    <div class="veil">
-      <OfferPick choices={snap.offer.choices} inv={snap.inv} slots={snap.slots} last={run!.lastBomb} level={(id) => levelOf(run, id)} {art} onpick={pick} onskip={() => act(skipOffer(run))} />
-    </div>
-  {:else if snap.over}
-    <div class="veil"><div class="end"><h2>Hết nước đi</h2><p>Hố rộng {snap.wide} ô</p><Button variant="primary" onclick={fresh}>Ván mới</Button></div></div>
+  {#if inspect >= 0 && snap.inv[inspect] && !orbit}
+    <div class="tip"><BombInfo id={snap.inv[inspect]} lv={level(snap.inv[inspect])} last={run!.lastBomb} /><Button variant="quiet" onclick={() => (inspect = -1)}>Đóng</Button></div><!-- slop-ok: button variant -->
   {/if}
+
+  {#if orbit && !won}<div class="done"><Button variant="primary" onclick={() => look(false)}>Chơi tiếp</Button><!-- slop-ok: game verb --></div>{/if}
+  <p class="turn">Xoay dọc máy để chơi</p>
+  {#if failed}<div class="note" role="alert"><p>{failed}</p><Button onclick={() => go('/')}>Thư viện</Button></div>{/if}
+
+  <Overlays
+    bind:endBox {ask} {busy} {won} bind:quit {snap} {run} {stats} {level} {art} lab={!id}
+    onresolve={resolved} {act} onfresh={fresh} onstay={() => { winning = false; look(false) }} ontest={test}
+  />
 </div>
+
+<Sheets
+  {ready} bind:shop bind:book bind:prefs bind:picker bind:order lab={!id} {run} {version} {upgradable} {records} {art} {draw}
+  onbuy={purchase} ongive={(type) => { picker = false; tweak((r) => give(r, type)) }}
+/>
 
 <style>
   .dig {
     position: relative; height: calc(100dvh - 56px - var(--safe-t)); width: min(100%, 560px); margin: 0 auto; border-radius: 22px 22px 0 0; background: var(--night); min-width: 0; overflow: hidden; overscroll-behavior: none;
     user-select: none; -webkit-user-select: none;
   }
+  @media (min-width: 900px) { .dig { width: 100%; border-radius: 0; } }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 260ms; -webkit-touch-callout: none; }
   .ready canvas { opacity: 1; }
-  .head, .foot { position: absolute; left: 50%; translate: -50% 0; width: 100%; padding: 0 14px; min-width: 0; pointer-events: none; transition: opacity 200ms; }
-  .head > :global(*), .row > :global(*), .foot > :global(*) { pointer-events: auto; }
-  /* the controls belong to the game's night, whatever the app theme; questions keep the reader's theme */
-  .head, .foot {
-    --ink: #f4ecff; --muted: #b9add4; --raised: #342a52; --line: #4b3f70; --accent: #ffc247; --on-accent: #2c1a06; --mark-strong: #ffc247;
-    color: var(--ink);
-  }
-  .head { top: 0; padding-bottom: 10px; padding-top: 4px; background: var(--night); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .row { display: flex; align-items: center; justify-content: space-between; min-width: 0; pointer-events: none; }
-  .foot { bottom: calc(clamp(92px, 16%, 124px) + 4px); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 62px; }
-  .gone { opacity: 0; visibility: hidden; }
-  .coins { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-  .coins b { font-weight: 600; }
-  .hop { display: inline-block; animation: hop 160ms var(--ease-out); }
-  @keyframes hop { 40% { transform: scale(1.22); } }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .boom {
-    min-height: 50px; padding: 0 14px; border-radius: var(--r-ctl); background: #e8503f; color: #fff; font-size: var(--fs-md); font-weight: 600; line-height: 1.4; white-space: nowrap;
-    animation: hop 200ms var(--ease-out); transition: transform 120ms var(--ease-out);
-  }
-  .boom:active { transform: scale(0.96); }
-  .veil { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: auto; background: color-mix(in srgb, var(--bg) 95%, transparent); animation: show 180ms; overscroll-behavior: contain; }
   @keyframes show { from { opacity: 0; } }
-  .ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; width: min(100%, 620px); margin: 0 auto; padding: 12px; min-width: 0; user-select: text; -webkit-user-select: text; }
-  h2 { font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
-  .end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; place-self: center; padding: 24px; }
+  .tip {
+    position: absolute; left: 10px; right: 10px; bottom: calc(clamp(92px, 16%, 124px) + 72px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 4px; max-width: 420px; margin: 0 auto;
+    padding: 12px; border-radius: var(--r-card); background: var(--raised); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--float);
+  }
+  .tip > :global(.info) { justify-self: stretch; }
+  @media (min-width: 900px) { .tip { left: auto; right: calc(var(--dock) + 16px); bottom: 16px; width: 360px; } }
   .done { position: absolute; left: 0; right: 0; bottom: calc(16px + var(--safe-b)); display: grid; place-items: center; }
-  .note { position: absolute; inset: 40% 16px auto; text-align: center; }
+  .note { position: absolute; inset: 30% 16px auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; text-align: center; color: #f4ecff; }
   /* Portrait only (docs/DESIGN.md "Screen"): a phone on its side is asked to turn back. */
   .turn { display: none; position: absolute; inset: 0; place-items: center; background: var(--night); color: #f4ecff; font-size: var(--fs-lg); font-weight: 600; }
   @media (max-height: 460px) and (orientation: landscape) { .turn { display: grid; } }
-  :global([data-motion='reduce']) .hop, :global([data-motion='reduce']) .boom { animation: none; }
-  @media (prefers-reduced-motion: reduce) { .hop, .boom { animation: none; } }
 </style>
