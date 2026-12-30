@@ -11,7 +11,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "verify": "npm run check && npm test && npm run build",
     "icons": "node scripts/icons.mjs",
-    "e2e": "node tests/e2e/bundle.mjs && node tests/e2e/games.mjs && node tests/e2e/blocks.mjs && node tests/e2e/images.mjs"
+    "e2e": "node tests/e2e/bundle.mjs && node tests/e2e/study.mjs && node tests/e2e/blocks.mjs && node tests/e2e/images.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

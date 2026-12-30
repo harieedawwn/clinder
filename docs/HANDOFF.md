@@ -18,7 +18,7 @@ Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file n
 - Luồng: người dùng lấy `public/clinder-guide.md` → gửi AI bất kỳ (ChatGPT, Gemini, Claude, Grok) kèm tài liệu + 1 trong 4 lời nhắn (Làm ngay · Lên kế hoạch · Chuyển nguyên văn · Tóm tắt bài học) → AI trả chữ định dạng clinder → dán vào app (có "Dán phần tiếp" khi AI bị cắt) → lưu IndexedDB → học → chia sẻ (link ngắn `#k=`, link dài `#s=`, HTML offline, `.txt`, sao lưu `.json`).
 - **12 dạng khối:** mcq · tf (thang THPT) · short · cloze · match · order · group · **spot** (tìm lỗi sai: `{đoạn}` / `{!sai => sửa}`) · essay · flash · note · **mindmap**.
 - **Khối vẽ `:::`** (AI chỉ mô tả, app tự vẽ, lỗi = cảnh báo kèm số dòng, không bao giờ crash): `mindmap`, `geo` (hình phẳng + khối có sẵn, tự tính nét khuất), `plot` (parser biểu thức an toàn, chịu được LaTeX), `bbt`/`bxd`, `chart` (bar/stacked/percent/line/area/pie/hbar/kết hợp), `timeline`, `flow`. Inline `==bôi nổi==`. Spec: `docs/spec/embeds.md`.
-- **Cách học** (registry `src/modes/registry.ts`, mode chỉ hiện khi bộ có dữ liệu phù hợp): Luyện tập · Làm bài · Ôn câu cần ôn (Leitner 0/1/3/7/14/30 ngày) · Ôn thẻ (gồm thẻ tự sinh từ sơ đồ) · Thử thách (Sinh tồn · Tốc độ · Ghép cặp) · Đọc bài (`#/read/<id>`). Spec: `docs/spec/modes.md`.
+- **Cách học** (registry `src/modes/registry.ts`, mode chỉ hiện khi bộ có dữ liệu phù hợp): Luyện tập · Làm bài · Ôn thẻ (Nhớ / Chưa nhớ, gồm thẻ tự sinh từ sơ đồ) · Xếp khối · Lướt đề (`#/read/<id>`). Spec: `docs/spec/modes.md` (phần "ôn câu cần ôn" đã bỏ ở P30).
 - Có bộ mẫu `public/samples/` (nút "Xem bộ mẫu" ở màn đầu). Hướng dẫn AI v2 đã nằm trong `public/clinder-guide.md` (test parse mọi ví dụ, fail nếu có cảnh báo embed).
 
 ## 2. Kỹ thuật (chi tiết: docs/ARCH.md, docs/FORMAT.md, docs/DESIGN.md, docs/spec/)
@@ -41,7 +41,6 @@ Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file n
 - Chưa test link ngắn `#k=` thật đầu-cuối, chưa xác nhận Worker xem trước chạy thật. Hỏi user nếu thẻ Zalo chưa hiện tên bài.
 - `player.html` offline: công thức hiện mã nguồn LaTeX (KaTeX lấy từ CDN — quyết định cũ). Nếu user than thì cân nhắc nhúng KaTeX (tăng size).
 - P16 ghi: một số chỗ gọi `toHtml` trực tiếp (che từ khoá essay, trang Đáp án & in) có thể hiện placeholder rỗng cho khối vẽ — P22 không báo lỗi này, nhưng nên kiểm lại khi đụng tới.
-- Khôi phục bản sao lưu chưa dựng lại `srs:index` tới lần làm bài kế tiếp.
 - Hướng dẫn v2 **chưa được thử với AI thật** (ChatGPT, Gemini, Grok). Khi user gửi kết quả lỗi của AI nào, sửa hướng dẫn + mẫu trước, rồi mới nới parser.
 - Mọi kiểm tra đều bằng Chromium headless; **chưa thử trên điện thoại thật**. Nói thật điều này khi báo cáo.
 

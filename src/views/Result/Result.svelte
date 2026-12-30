@@ -1,6 +1,6 @@
 <script lang="ts">
   import Rich from '../../render/Rich.svelte'
-  import { sectionScores } from '../../core/attempt'
+  import { baseId, sectionScores } from '../../core/attempt'
   import { isMindCard, withMindCards } from '../../core/mindcards'
   import { parse } from '../../core/parse'
   import { isScored, type QuizSet } from '../../core/types'
@@ -40,12 +40,17 @@
       return it && isScored(it) ? [{ it, n }] : []
     })
   })
-  /** Self-rated (flash/essay) sessions have no score: show how many cards were rated Đã thuộc. */
+  /** Card sessions have no score: show how many cards ended up remembered (a repeat overrides the first showing). */
   const cards = $derived.by(() => {
     const ids = new Set(quiz?.items.filter((it) => it.kind === 'flash' || it.kind === 'essay').map((it) => it.id))
-    const seen = (attempt?.order ?? []).filter((iid) => ids.has(iid))
-    const answers = attempt?.answers ?? {}
-    return { total: seen.length, known: seen.filter((iid) => { const a = answers[iid]; return (a?.kind === 'flash' || a?.kind === 'essay') && a.rating === 'known' }).length }
+    const last = new Map<string, boolean>()
+    for (const iid of attempt?.order ?? []) {
+      if (!ids.has(baseId(iid))) continue
+      const a = attempt?.answers[iid]
+      if (a?.kind === 'flash' || a?.kind === 'essay') last.set(baseId(iid), a.rating === 'known')
+      else if (!last.has(baseId(iid))) last.set(iid, false)
+    }
+    return { total: last.size, known: [...last.values()].filter(Boolean).length }
   })
   const wrong = $derived(played.filter(({ it }) => (scores[it.id] ?? 0) < 1))
   const right = $derived(played.length - wrong.length)
@@ -82,7 +87,7 @@
     <p class="meta num">
       <span>{attempt.mode === 'test' ? 'Làm bài' : 'Luyện tập'}</span>
       {#if played.length}<span>Đúng {right}/{played.length} câu</span>{/if}
-      {#if cards.total}<span>Đã thuộc {cards.known}/{cards.total} thẻ</span>{/if}
+      {#if cards.total}<span>Nhớ {cards.known}/{cards.total} thẻ</span>{/if}
     </p>
 
     {#if sections.length > 1}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bankWords, buildOrder, isAnswered, kindCounts, optionOrder, sectionCounts, sectionScores, selectItems, type Selection } from './attempt'
+import { bankWords, buildOrder, isAnswered, kindCounts, optionOrder, sectionCounts, sectionScores, selectItems, type Selection, baseId, orderItems, withRepeat } from './attempt'
 import { parse } from './parse'
 import type { ClozeItem, Kind } from './types'
 
@@ -128,5 +128,23 @@ describe('selectItems', () => {
   it('keeps author option order when mixing is off', () => {
     const q = set.items.find((it) => it.kind === 'mcq')!
     expect(optionOrder(q, 5, false)).toEqual([0, 1, 2])
+  })
+})
+
+describe('forgotten cards', () => {
+  it('come back once at the end and leave again when remembered', () => {
+    const once = withRepeat(['a', 'b'], 'a', true)
+    expect(once).toEqual(['a', 'b', 'a~2'])
+    expect(withRepeat(once, 'a', true)).toEqual(once)
+    expect(withRepeat(once, 'a~2', true)).toEqual(once)
+    expect(withRepeat(once, 'a', false)).toEqual(['a', 'b'])
+    expect(baseId('a~2')).toBe('a')
+  })
+  it('the repeat is a copy under its own id', () => {
+    const set = parse('# x\n\n--- flash\nF\n>>>\nB\n').set
+    const id = set.items[0].id
+    const items = orderItems(set, withRepeat([id], id, true))
+    expect(items.map((i) => i.id)).toEqual([id, `${id}~2`])
+    expect(items[1]).toMatchObject({ kind: 'flash', back: 'B' })
   })
 })

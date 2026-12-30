@@ -3,20 +3,16 @@
   import type { Snippet } from 'svelte'
   import { kindCounts, sectionCounts, selectItems, STUDY_KINDS } from '../../core/attempt'
   import { blockItems } from '../../core/blocks/pool'
-  import { wideItems } from '../../core/challenge'
-  import { dueIds, epochDay, REVIEW_MAX } from '../../core/srs'
   import { mindCards } from '../../core/mindcards'
   import { availableModes, type ModeInfo } from '../../modes/registry'
-  import type { QuizSet } from '../../core/types'
+  import { isScored, type QuizSet } from '../../core/types'
   import { PLAYABLE } from '../../play/registry'
   import { parse } from '../../core/parse'
   import { getSet, touchSet } from '../../state/library.svelte'
   import { loadProgress } from '../../state/progress.svelte'
   import { go } from '../../state/router.svelte'
-  import { setPrint, type Print } from './print'
   import { startOptions } from '../../state/session.svelte'
   import Button from '../../ui/Button.svelte'
-  import Fingerprint from '../../ui/Fingerprint.svelte'
   import Switch from '../../ui/Switch.svelte'
   import ContentList from './ContentList.svelte'
   import ModeList from './ModeList.svelte'
@@ -33,11 +29,10 @@
   /** Cards from mind-map nodes, and the "Thẻ từ sơ đồ" switch (on by default when the set has no flash card). */
   let mindCount = $state(0)
   let mindOn = $state(true)
-  /** Items due for spaced review. */
-  let dueCount = $state(0)
   /** Position of an unfinished attempt ("Tiếp tục"), e.g. "5/20". */
   let resume = $state('')
-  let print = $state<Print | null>(null)
+  /** Last scored attempt (0–10) and the questions answered wrong last time; null before the first attempt. */
+  let last = $state<{ percent: number; results: Record<string, number> } | null>(null)
   let quiz = $state<QuizSet | null>(null)
   let optionsOpen = $state(true)
   let sel = $state<string>('practice')
@@ -47,15 +42,16 @@
   const sections = $derived(quiz ? sectionCounts(quiz, PLAYABLE) : [])
   const pool = $derived(quiz ? selectItems(quiz, { ...opt, count: 0 }, PLAYABLE).length : 0)
   const picked = $derived(quiz ? selectItems(quiz, opt, PLAYABLE) : [])
-  const quick = $derived(quiz ? wideItems(quiz).length : 0)
   const blocks = $derived(quiz ? blockItems(quiz).length : 0)
-  const info = $derived<ModeInfo>({ scored: quiz ? quiz.items.filter((it) => PLAYABLE.has(it.kind)).length : entry.count, study: studyCount, mind: mindCount, due: dueCount, quick, blocks })
+  const info = $derived<ModeInfo>({ scored: quiz ? quiz.items.filter((it) => PLAYABLE.has(it.kind)).length : entry.count, study: studyCount, mind: mindCount, blocks })
   const modes = $derived(availableModes(info))
   const mindUsed = $derived(mindCount > 0 && (mindOn || studyCount === 0))
   const mode = $derived(modes.find((m) => m.id === sel) ?? modes[0])
   /** Sections for the "Nội dung" list: every section with at least one question. */
   const toc = $derived(quiz ? quiz.sections.map((s, index) => ({ index, title: s.title, n: quiz!.items.filter((it) => it.sectionId === s.id && it.kind !== 'note').length })).filter((s) => s.n > 0) : [])
-  const summary = $derived(!mode ? '' : mode.run.kind === 'route' ? mode.label : mode.id === 'cards' ? `${studyCount + (mindUsed ? mindCount : 0)} thẻ · ${mode.label}` : mode.id === 'review' ? `${Math.min(dueCount, REVIEW_MAX)} câu · ${mode.label}` : `${picked.length} câu · ${mode.label}`)
+  const summary = $derived(!mode ? '' : mode.run.kind === 'route' ? mode.label : mode.id === 'cards' ? `${studyCount + (mindUsed ? mindCount : 0)} thẻ · ${mode.label}` : `${picked.length} câu · ${mode.label}`)
+  const wrong = $derived(quiz && last ? quiz.items.filter((it) => isScored(it) && (last!.results[it.id] ?? 1) < 1).map((it) => it.id) : [])
+  const ten = $derived(last ? (Math.round(last.percent) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '')
   const filtered = $derived(opt.kinds.length > 0 || opt.sections.length > 0 || (opt.count > 0 && opt.count < pool))
 
   $effect(() => {
@@ -66,9 +62,11 @@
     const id = entry.id
     if (!active) return
     resume = ''
-    void setPrint(id).then((p) => { if (entry.id === id) print = p })
+    last = null
     void loadProgress(id).then((p) => {
-      if (entry.id === id && p.current) resume = `${Math.min(p.current.pos + 1, p.current.order.length)}/${p.current.order.length}`
+      if (entry.id !== id) return
+      if (p.history.length) last = { percent: p.history[0].percent, results: { ...p.results } }
+      if (p.current) resume = `${Math.min(p.current.pos + 1, p.current.order.length)}/${p.current.order.length}`
     })
     if (loaded === id) return
     void getSet(id).then((rec) => {
@@ -96,15 +94,17 @@
     })
   })
 
-  $effect(() => {
-    const q = quiz
-    const id = entry.id
-    if (!q || !active) return
-    const known = new Set([...q.items.filter((it) => PLAYABLE.has(it.kind)).map((it) => it.id), ...mindCards(q).map((c) => c.id)])
-    void loadProgress(id).then((p) => {
-      if (entry.id === id) dueCount = dueIds(p.srs, epochDay(Date.now()), known, 999).length
-    })
-  })
+  function retryWrong() {
+    startOptions.fresh = true
+    startOptions.only = wrong
+    startOptions.pick = null
+    startOptions.study = false
+    startOptions.mode = 'practice'
+    startOptions.mixOptions = opt.mixOptions
+    void touchSet(entry.id, { openedAt: Date.now() })
+    onstart?.()
+    go(`/play/${entry.id}`)
+  }
 
   function start(fresh: boolean) {
     const run = mode.run
@@ -114,17 +114,15 @@
       return
     }
     const study = !!run.study
-    const due = !!run.due
-    if (!study && !due) opt.mode = run.mode
+    if (!study) opt.mode = run.mode
     startOptions.fresh = fresh
     startOptions.only = null
     startOptions.study = study
-    startOptions.due = due
     startOptions.mind = mindUsed
     startOptions.mode = opt.mode
     startOptions.shuffle = opt.shuffle
     startOptions.mixOptions = opt.mixOptions
-    startOptions.pick = fresh && !study && !due && filtered ? picked : null
+    startOptions.pick = fresh && !study && filtered ? picked : null
     if (fresh) opt.seed = newSeed()
     void touchSet(entry.id, { openedAt: Date.now() })
     onstart?.()
@@ -138,7 +136,12 @@
       {#if entry.subject}<span>{entry.subject}</span>{/if}
       <span class="num">{entry.count} câu</span>
     </p>
-    {#if print}<Fingerprint size="lg" kinds={print.kinds} done={print.done} />{/if}
+    {#if last}
+      <div class="last">
+        <p>Lần trước <b class="num">{ten}/10</b> · <span class="num">{wrong.length}</span> câu sai</p>
+        {#if wrong.length}<Button icon="retry" onclick={retryWrong}>Làm lại {wrong.length} câu sai</Button>{/if}
+      </div>
+    {/if}
   </div>
   <div class="modes">
     <h3>Chọn cách học</h3>
@@ -174,6 +177,8 @@
   h3 { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: 8px; }
   .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); }
+  .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .last p { min-width: 0; }
   .opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; }
   .opts > :global(.opts) { justify-self: stretch; }
   .extra:empty { display: none; }

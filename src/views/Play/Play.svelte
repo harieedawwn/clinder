@@ -2,7 +2,6 @@
   import { buildOrder, studyOrder } from '../../core/attempt'
   import { isMindCard, withMindCards } from '../../core/mindcards'
   import { parse } from '../../core/parse'
-  import { dueIds, epochDay } from '../../core/srs'
   import { PLAYABLE } from '../../play/registry'
   import { hasMath, loadRender } from '../../render/rich.svelte'
   import { getSet, isTemp } from '../../state/library.svelte'
@@ -60,25 +59,20 @@
     const retry = !!startOptions.only
     const fixedOptions = fresh && !startOptions.mixOptions
     const study = fresh && startOptions.study
-    const due = fresh && startOptions.due
     const mind = startOptions.mind
     startOptions.fresh = false
     startOptions.only = null
     startOptions.pick = null
     startOptions.study = false
-    startOptions.due = false
-    set = (study && mind) || due ? withMindCards(base) : base
+    set = study && mind ? withMindCards(base) : base
     const seed = (Math.random() * 2 ** 32) >>> 0
-    const playable = new Set(set.items.filter((it) => PLAYABLE.has(it.kind)).map((it) => it.id))
-    const order = due
-      ? dueIds(data.srs, epochDay(Date.now()), playable)
-      : study
+    const order = study
       ? studyOrder(set, data.mastery)
       : buildOrder(set, { shuffle: fresh ? startOptions.shuffle : set.meta.shuffle, seed, kinds: PLAYABLE, only })
     if (!order.length) return void (problem = 'empty')
-    const mode = study || due ? 'practice' : fresh ? startOptions.mode : set.meta.mode
+    const mode = study ? 'practice' : fresh ? startOptions.mode : set.meta.mode
     const endsAt = mode === 'test' && set.meta.time ? Date.now() + set.meta.time * 60_000 : undefined
-    attempt = startAttempt({ mode, seed, order, endsAt, retry, study, due, fixedOptions })
+    attempt = startAttempt({ mode, seed, order, endsAt, retry, study, fixedOptions })
     player = new Player(setId, set, attempt, false)
   }
 
@@ -120,7 +114,9 @@
       primary()
     } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !typing(e.target)) {
       e.preventDefault()
-      if (e.key === 'ArrowRight') player.next()
+      const dir = e.key === 'ArrowRight' ? 1 : -1
+      if (player.swipe(dir)) return
+      if (dir > 0) player.next()
       else player.prev()
     }
   }

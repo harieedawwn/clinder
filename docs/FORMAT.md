@@ -134,7 +134,7 @@ interface ItemBase { id: string; kind: Kind; prompt: string; explain?: string; h
 - short: numeric if every answer parses as number (`,` or `.` decimal, allow spaces/thousand dots carefully): |x − a| ≤ tol (default 1e-9). Text: compare normalized (trim, collapse spaces, lowercase, strip trailing punctuation; `loose` also removes diacritics incl. đ→d).
 - cloze: fraction of blanks correct (same text rules). match/group: fraction of correct placements. order: fraction of items in correct position.
 - spot: single = 1 if exactly the wrong segment is tapped, else 0; multi (attr `multi` or > 1 wrong segment) scores like mcq multi.
-- essay/flash: not scored; self-rating `again | partial | known` stored as mastery.
+- essay/flash: not scored; the learner marks `known` (Nhớ) or `again` (Chưa nhớ), stored as mastery (`partial` only in old data). A card marked `again` comes back once at the end of the session (`withRepeat`, order id `<id>~2`).
 Set score = Σ(score·points) / Σ(points) over scored items, shown as %, and also on a 10-point scale.
 
 ## 8. Share codec (src/core/share.ts)
@@ -145,6 +145,6 @@ Set score = Σ(score·points) / Σ(points) over scored items, shown as %, and al
 - Sets with pictures never use `#s=`; short-link payload cap 900 KB (`PAYLOAD_CAP`), pictures re-compressed to 1024 px / q0.6 for the shared copy when above it.
 - Length > 12000 chars → share UI recommends the HTML file instead (link still offered).
 
-## 9. Spaced review, multi-part paste (P19)
-- Spaced review (`src/core/srs.ts`, docs/spec/modes.md §3): Leitner boxes per item id stored in `prog:<id>.srs`; summary in `srs:index`. Item key = item `id` (hash of kind + prompt + first item), so editing one item resets only that one. Mind-map cards (`mc-…` ids) are virtual flash items from `Label: detail` nodes; they join `cards` and review but are never written into the source.
+## 9. Multi-part paste
+
 - Multi-part paste: the editor appends a pasted continuation after a blank line (fence wrapper and chatter removed by `cleanPart`); repeated `# title`/`@meta` before its first block are dropped with `W_DUP_TITLE`; a part starting with `--- ` continues the current section.

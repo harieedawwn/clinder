@@ -6,6 +6,7 @@
   import { router, viewTransitions } from '../../state/router.svelte'
   import { applySettings, motionReduced } from '../../state/settings.svelte'
   import Toast from '../../ui/Toast.svelte'
+  import Key from '../Key/Key.svelte'
   import Play from '../Play/Play.svelte'
   import Read from '../Read/Read.svelte'
   import Result from '../Result/Result.svelte'
@@ -39,6 +40,8 @@
       <Play {id} review={router.route.name === 'review'} />
     {:else if router.route.name === 'read'}
       <Read id={router.route.id} section={router.route.section} />
+    {:else if router.route.name === 'key'}
+      <Key {id} paper={router.route.paper} />
     {:else if router.route.name === 'result'}
       <Result {id} />
     {:else}

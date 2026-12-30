@@ -1,10 +1,12 @@
 <script lang="ts">
-  // Đọc bài (docs/spec/modes.md §6): the whole set in order with answers + explanations; "Che đáp án" hides them per question.
+  // Lướt đề (docs/spec/v3-look.md §3): every question with its answer covered; tap to check yourself, nothing is scored.
   import { tick } from 'svelte'
+  import { stripDiacritics } from '../../core/normalize'
   import { parse } from '../../core/parse'
   import type { Item, QuizSet } from '../../core/types'
   import Rich from '../../render/Rich.svelte'
   import { getSet } from '../../state/library.svelte'
+  import { loadProgress } from '../../state/progress.svelte'
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
   import Mark from '../../ui/Mark.svelte'
@@ -15,41 +17,75 @@
 
   let quiz = $state<QuizSet | null>(null)
   let missing = $state(false)
-  let hide = $state(false)
-  let shown = $state<Record<string, boolean>>({})
+  /** Lật hết; `flipped` holds the cards turned the other way. */
+  let all = $state(false)
+  let flipped = $state<Record<string, boolean>>({})
+  let onlyWrong = $state(false)
+  let query = $state('')
+  /** Items answered wrong (or a card marked chưa nhớ) the last time. */
+  let wrong = $state(new Set<string>())
 
   $effect(() => {
     void getSet(id).then(async (rec) => {
       if (!rec) return void (missing = true)
-      quiz = parse(rec.source).set
+      const set = parse(rec.source).set
+      const p = await loadProgress(id)
+      wrong = new Set(set.items.filter((it) => (p.results[it.id] ?? 1) < 1 || p.mastery[it.id] === 'again').map((it) => it.id))
+      quiz = set
       await tick()
       if (section !== undefined) document.getElementById(`sec-${section}`)?.scrollIntoView({ block: 'start' })
     })
   })
 
-  /** Items grouped by section; items before the first section get no heading. */
+  const fold = (t: string) => stripDiacritics(t).toLowerCase()
+  const text = (it: Item) => fold([keyPrompt(it, false), ...keyRows(it, false).map((r) => r.text)].join(' '))
+
+  /** Visible items grouped by section; items before the first section get no heading. A note shows with the items it serves. */
   const groups = $derived.by(() => {
     if (!quiz) return []
+    const q = fold(query.trim())
+    const match = (it: Item) => it.kind !== 'note' && (!onlyWrong || wrong.has(it.id)) && (!q || text(it).includes(q))
+    const notes = new Set(quiz.items.filter(match).map((it) => it.noteId))
+    const filtering = onlyWrong || !!q
     const out: { index: number; title: string; items: { it: Item; n: number }[] }[] = [{ index: -1, title: '', items: [] }]
     quiz.sections.forEach((s, i) => out.push({ index: i, title: s.title, items: [] }))
     let n = 0
     for (const it of quiz.items) {
       const at = quiz.sections.findIndex((s) => s.id === it.sectionId)
-      out[at + 1].items.push({ it, n: it.kind === 'note' ? 0 : ++n })
+      const num = it.kind === 'note' ? 0 : ++n
+      if (it.kind === 'note' ? filtering && !notes.has(it.id) : !match(it)) continue
+      out[at + 1].items.push({ it, n: num })
     }
-    return out.filter((g) => g.title || g.items.length)
+    return out.filter((g) => g.items.length || (g.title && !filtering))
   })
 
-  const hasAnswer = (it: Item) => keyRows(it, true).length > 0 || !!it.explain
+  const hasAnswer = (it: Item) => keyRows(it, true).some((r) => r.good) || it.kind === 'cloze' || !!it.explain
+  const isOpen = (iid: string) => all !== !!flipped[iid]
+
+  function flipAll() {
+    all = !all
+    flipped = {}
+  }
 </script>
 
 {#if quiz}
   <article class="read">
     <div class="bar">
       <Button variant="quiet" icon="back" onclick={() => go('/')}>Thư viện</Button>
-      <Switch bind:checked={hide} label="Che đáp án" />
+      <Button icon="eye" aria-pressed={all} onclick={flipAll}>{all ? 'Che hết' : 'Lật hết'}</Button>
     </div>
     <h1>{quiz.title}</h1>
+    <div class="tools">
+      <input type="search" bind:value={query} placeholder="Tìm trong đề" aria-label="Tìm trong đề" autocomplete="off" />
+      <Switch bind:checked={onlyWrong} label="Câu hay sai" />
+      <div class="print">
+        <Button icon="file" onclick={() => go(`/key/${id}/de`)}>In đề</Button>
+        <Button icon="file" onclick={() => go(`/key/${id}`)}>In đáp án</Button>
+      </div>
+    </div>
+    {#if !groups.some((g) => g.items.length)}
+      <p class="none">{onlyWrong && !wrong.size ? 'Chưa có câu nào làm sai.' : 'Không có câu nào khớp.'}</p>
+    {/if}
     {#each groups as g (g.index)}
       <section id="sec-{g.index}">
         {#if g.title}<h2 class="sec"><span>{g.title}</span></h2>{/if}
@@ -57,20 +93,20 @@
           {#if it.kind === 'note'}
             <div class="note"><Rich src={it.prompt} /></div>
           {:else}
-            {@const rows = keyRows(it, true)}
+            {@const open = isOpen(it.id)}
+            {@const rows = keyRows(it, open)}
             <div class="q">
-              <p class="prompt"><span class="n num">{n}.</span> <Rich src={keyPrompt(it, hide && !shown[it.id] ? false : true)} /></p>
-              {#if hide && !shown[it.id] && hasAnswer(it)}
-                <button class="reveal press" onclick={() => (shown[it.id] = true)}><Mark on strong>Chạm để xem đáp án</Mark></button>
-              {:else}
-                {#if rows.length}
-                  <ul class="rows">
-                    {#each rows as r, i (i)}
-                      <li>{#if r.good}<Mark strong><Rich inline src={r.text} /></Mark>{:else}<Rich inline src={r.text} />{/if}</li>
-                    {/each}
-                  </ul>
-                {/if}
-                {#if it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
+              <p class="prompt"><span class="n num">{n}.</span> <Rich src={keyPrompt(it, open)} /></p>
+              {#if rows.length}
+                <ul class="rows">
+                  {#each rows as r, i (i)}
+                    <li>{#if r.good}<Mark on strong><Rich inline src={r.text} /></Mark>{:else}<Rich inline src={r.text} />{/if}</li>
+                  {/each}
+                </ul>
+              {/if}
+              {#if open && it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
+              {#if hasAnswer(it)}
+                <button class="reveal press" aria-expanded={open} onclick={() => (flipped[it.id] = !flipped[it.id])}>{open ? 'Che lại' : 'Chạm để xem đáp án'}</button>
               {/if}
             </div>
           {/if}
@@ -89,6 +125,10 @@
   }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   h1 { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+  .tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .print { display: flex; flex-wrap: wrap; gap: 8px; }
+  input { width: 100%; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--raised); font-size: var(--fs-md); }
+  .none { color: var(--muted); }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; scroll-margin-top: 72px; }
   .sec { position: relative; height: 30px; margin-top: 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-xs); font-weight: 600; }
   .sec span {
@@ -103,5 +143,5 @@
   .n { flex: none; }
   .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; list-style: none; margin: 0 0 0 24px; padding: 0; }
   .explain { margin-left: 24px; color: var(--muted); font-size: var(--fs-sm); }
-  .reveal { justify-self: start; min-height: 44px; margin-left: 24px; padding: 0 4px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+  .reveal { justify-self: start; min-height: 44px; margin-left: 24px; padding: 0 4px; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }
 </style>

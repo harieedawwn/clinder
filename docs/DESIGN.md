@@ -68,8 +68,8 @@ Haptics: `navigator.vibrate(8)` on correct, `[6,40,6]` on wrong (Android); own t
 ## Words (Vietnamese, plain, friendly, never cute)
 Use these labels (sentence case, no "!" spam, no emoji, no slang, no hype):
 Thư viện · Tạo bộ mới · Dán nội dung · Mở tệp · Hướng dẫn cho AI · Sao chép · Tải về · Lưu · Xem trước · Bắt đầu · Tiếp tục · Kiểm tra · Câu tiếp · Câu trước · Nộp bài · Xem lại · Làm lại · Làm lại câu sai · Chia sẻ · Sao chép liên kết · Tải tệp HTML · Tải tệp nội dung · Cài đặt · Giao diện · Âm thanh · Rung · Cỡ chữ · Giảm chuyển động · Toàn màn hình · Gợi ý · Giải thích · Đúng · Sai · Đã thuộc · Nhớ một phần · Chưa thuộc · Xong · Xóa · Đổi tên · Nhân bản.
-Set screen / v3 words: Chọn cách học · Bắt đầu · Làm tiếp · Cần ôn · Nội dung · Đọc bài · Che đáp án · Ôn thẻ · Thử thách · Sinh tồn · Tốc độ · Ghép cặp · Kỷ lục · Dán phần tiếp · Xem bộ mẫu · Tạo bộ đầu tiên · Lấy hướng dẫn cho AI · Gửi cho AI kèm tài liệu · Dán kết quả vào đây · Mở hết · Thu gọn · Che chữ · Toàn màn hình · Hôm nay · Tìm bộ câu hỏi.
-Mode names: Luyện tập (practice) · Làm bài (test) · Ôn thẻ (cards) · Đọc bài (read). Essay modes: Đọc dần · Che từ khóa · Tự nhớ.
+Set screen / v3 words: Chọn cách học · Bắt đầu · Làm tiếp · Nội dung · Lướt đề · Lật hết · Câu hay sai · In đề · In đáp án · Ôn thẻ · Nhớ · Chưa nhớ · Kỷ lục · Dán phần tiếp · Xem bộ mẫu · Tạo bộ đầu tiên · Lấy hướng dẫn cho AI · Gửi cho AI kèm tài liệu · Dán kết quả vào đây · Mở hết · Thu gọn · Che chữ · Toàn màn hình · Hôm nay · Tìm bộ câu hỏi.
+Mode names: Luyện tập (practice) · Làm bài (test) · Ôn thẻ (cards) · Lướt đề (read). Essay modes: Đọc dần · Che từ khóa · Tự nhớ.
 Empty library: one short line + the three primary actions (Hướng dẫn cho AI, Dán nội dung, Mở tệp). Nothing else.
 Errors: say what happened + what to do, one line each. No blaming the user.
 

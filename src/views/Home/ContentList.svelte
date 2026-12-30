@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Nội dung" (collapsed): sections with counts; a tap opens Đọc bài at that section.
+  // "Nội dung" (collapsed): sections with counts; a tap opens Lướt đề at that section.
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
 

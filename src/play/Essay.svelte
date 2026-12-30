@@ -1,6 +1,5 @@
 <script lang="ts">
-  // Essay study: three modes, each ending in a self-rating; Xong goes to the next card.
-  import type { Mastery } from '../core/grade'
+  // Essay study: three modes, each ending in Nhớ / Chưa nhớ; Xong goes to the next card.
   import type { EssayItem } from '../core/types'
   import { play } from '../lib/sound'
   import Rich from '../render/Rich.svelte'
@@ -10,7 +9,7 @@
   import Masks from './essay/Masks.svelte'
   import Recall from './essay/Recall.svelte'
   import Reveal from './essay/Reveal.svelte'
-  import Rate, { RATES } from './Rate.svelte'
+  import Remember from './Remember.svelte'
   import type { KindProps } from './registry'
 
   let { item, answer, onanswer, locked, onnext }: KindProps<EssayItem> = $props()
@@ -24,16 +23,15 @@
   const rating = $derived(answer?.kind === 'essay' ? answer.rating : null)
   let finished = $state(false)
 
-  function rate(m: Mastery) {
+  function mark(m: 'again' | 'known') {
     if (locked || m === rating) return
     play(m === 'known' ? 'success' : 'select')
     onanswer({ kind: 'essay', rating: m })
   }
 
-  /** Keys 1–3 rate once the answer has been studied. */
+  /** Keys 1–2 mark once the answer has been studied. */
   export function choose(n: number) {
-    const r = RATES[n - 1]
-    if (r && (finished || rating)) rate(r[0])
+    if ((n === 1 || n === 2) && (finished || rating)) mark(n === 1 ? 'again' : 'known')
   }
 </script>
 
@@ -55,7 +53,7 @@
 {/if}
 
 {#if finished || rating}
-  <Rate {rating} {locked} onrate={rate} />
+  <Remember {rating} {locked} onpick={mark} />
   {#if rating && onnext && !locked}
     <div class="done"><Button variant="primary" icon="next" onclick={onnext}>Xong</Button></div>
   {/if}

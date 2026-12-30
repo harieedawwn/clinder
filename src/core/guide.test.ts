@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../../public/clinder-guide.md?raw'
+import { EMBEDS } from './embeds/index'
 import { parse } from './parse'
 
 // Keeps public/clinder-guide.md and the parser in sync: every ```text example must parse without errors.
@@ -19,4 +20,12 @@ describe('clinder-guide.md examples', () => {
     expect(issues.filter(bad)).toEqual([])
     expect(new Set(set.items.map((i) => i.kind)).size).toBeGreaterThanOrEqual(10)
   })
+})
+
+describe('decision table', () => {
+  const table = guide.slice(guide.indexOf('## 3.'), guide.indexOf('## 4.'))
+  const rows = table.split('\n').filter((l) => l.startsWith('| '))
+  const has = (cell: string) => rows.some((r) => r.split('|')[2]?.includes(cell))
+  it.each(['mcq', 'tf', 'short', 'cloze', 'match', 'order', 'group', 'spot', 'essay', 'flash', 'note', 'mindmap'])('lists kind %s', (k) => expect(has(`\`${k}\``)).toBe(true))
+  it.each(EMBEDS.map((e) => e.name))('lists embed %s', (name) => expect(has(`::: ${name}`)).toBe(true))
 })

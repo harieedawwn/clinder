@@ -5,7 +5,7 @@ import type { Progress } from '../../state/progress.svelte'
 
 export interface Resume { entry: SetEntry; pos: number; total: number; label: string }
 
-export const modeLabel = (a: { mode: string; study?: boolean; due?: boolean }): string => (a.due ? 'Ôn câu cần ôn' : a.study ? 'Ôn thẻ' : a.mode === 'test' ? 'Làm bài' : 'Luyện tập')
+export const modeLabel = (a: { mode: string; study?: boolean }): string => (a.study ? 'Ôn thẻ' : a.mode === 'test' ? 'Làm bài' : 'Luyện tập')
 
 export async function findResume(entries: SetEntry[]): Promise<Resume | null> {
   let best: Resume | null = null

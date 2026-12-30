@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-30 15:38
+Status: DONE
 Needs: -
 Touches: src/views/Challenge/**, src/modes/**, src/views/Home/** (progress strip only), src/play/Flash.svelte, src/play/Rate.svelte, src/state/progress*.ts, src/core/srs*.ts, src/views/Read/**, src/views/Key/**, src/render/print*.ts, public/clinder-guide.md, src/core/guide*.test.ts, src/state/router.svelte.ts, src/App.svelte, related tests
 Model: Sonnet 5.5 · medium — removals, one new functional mode and a guide rewrite, all checkable; the guide gets a careful second read before finishing
@@ -28,12 +28,16 @@ Rewrite the guide so any AI (ChatGPT, Gemini, Claude, small models) knows exactl
 - Keep it scannable: short sections, tables, examples that the guide test parses. Vietnamese, plain and friendly.
 
 ## Done when
-- [ ] No reference to challenge/review/due/Rate left (`grep -ri`); routes to them redirect to the set.
-- [ ] Flash swipe works with touch and keyboard (←/→); session repeat tested.
-- [ ] `npm run verify` and `npm run e2e` pass (drop the challenge e2e script).
-- [ ] Reveal works by tap and keyboard; filter uses real progress; print output readable in black and white.
-- [ ] `npm run verify` passes.
-- [ ] Every kind and embed appears in the decision table; every example parses (guide test).
-- [ ] Guide length reasonable for a chat paste (target ≤ ~1.5× current); `npm run verify` passes.
+- [x] No reference to challenge/review/due/Rate left (`grep -ri`); routes to them redirect to the set.
+- [x] Flash swipe works with touch and keyboard (←/→); session repeat tested.
+- [x] `npm run verify` and `npm run e2e` pass (drop the challenge e2e script).
+- [x] Reveal works by tap and keyboard; filter uses real progress; print output readable in black and white.
+- [x] `npm run verify` passes.
+- [x] Every kind and embed appears in the decision table; every example parses (guide test).
+- [x] Guide length reasonable for a chat paste (target ≤ ~1.5× current); `npm run verify` passes.
 
 ## Log
+- Removed Thử thách, "Ôn câu cần ôn", SRS, rating row (now Nhớ / Chưa nhớ, essay cards too). Old `#/challenge/<id>` opens the set in the library; `#/review/<id>` (Xem lại) is a different screen and stays.
+- Picker moved to src/core/blocks/picker.ts (Xếp khối used it). Also touched Standalone (Key route for In đề), docs FORMAT/DESIGN/HANDOFF.
+- "Câu hay sai" = wrong on the last answer (or card marked Chưa nhớ). Card-only sessions no longer enter history.
+- Guide: decision table (test checks every kind/embed), per-subject recipes, mistakes table; 28k → 34k chars. New e2e: tests/e2e/study.mjs.

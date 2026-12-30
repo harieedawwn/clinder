@@ -13,12 +13,13 @@
   import { loadPrefs } from '../Home/startPrefs'
   import { keyPrompt, keyRows } from './key'
 
-  let { id }: { id: string } = $props()
+  let { id, paper = false }: { id: string; paper?: boolean } = $props()
 
   let quiz = $state<QuizSet | null>(null)
   let items = $state<Item[]>([])
   let missing = $state(false)
-  let view = $state<'paper' | 'key'>('key')
+  // svelte-ignore state_referenced_locally
+  let view = $state<'paper' | 'key'>(paper ? 'paper' : 'key')
   const VIEWS = [
     { id: 'paper', name: 'Đề' },
     { id: 'key', name: 'Đáp án' },
@@ -91,6 +92,9 @@
     .key { max-width: none; padding: 0; color: #000; }
     .explain { color: #000; }
     li { break-inside: avoid; }
+    /* Highlighter backgrounds don't print: mark the right answers with a tick and bold. */
+    .rows li.good { font-weight: 700; }
+    .rows li.good::before { content: '✓ '; }
     ol > li { break-inside: avoid; }
   }
 </style>

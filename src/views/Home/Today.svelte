@@ -1,7 +1,5 @@
 <script lang="ts">
-  // "Hôm nay" strip: the "Làm tiếp" card and one "Cần ôn" card per set with items due. Renders nothing when empty.
-  import { dueOn, epochDay, REVIEW_MAX } from '../../core/srs'
-  import { loadSrsIndex } from '../../state/progress.svelte'
+  // "Hôm nay" strip: the "Làm tiếp" card of the most recent unfinished attempt. Renders nothing when there is none.
   import { go } from '../../state/router.svelte'
   import type { SetEntry } from '../../state/library.svelte'
   import Button from '../../ui/Button.svelte'
@@ -12,27 +10,9 @@
   let { entries }: { entries: SetEntry[] } = $props()
 
   let resume = $state<Resume | null>(null)
-  let due = $state<{ entry: SetEntry; n: number }[]>([])
   $effect(() => {
-    const list = entries
-    void findResume(list).then((r) => (resume = r))
-    void loadSrsIndex().then((idx) => {
-      const today = epochDay(Date.now())
-      due = list
-        .map((entry) => ({ entry, n: idx[entry.id] ? dueOn(idx[entry.id], today) : 0 }))
-        .filter((d) => d.n > 0)
-        .sort((a, b) => b.n - a.n)
-        .slice(0, 6)
-    })
+    void findResume(entries).then((r) => (resume = r))
   })
-
-  function review(id: string) {
-    startOptions.fresh = true
-    startOptions.due = true
-    startOptions.mind = true
-    startOptions.mode = 'practice'
-    go(`/play/${id}`)
-  }
 
   function go_on() {
     if (!resume) return
@@ -41,23 +21,10 @@
   }
 </script>
 
-{#if resume || due.length}
+{#if resume}
   <section class="today" aria-label="Hôm nay">
     <h2>Hôm nay</h2>
     <div class="strip">
-      {#each due as d (d.entry.id)}
-        <IndexCard plain class="resume">
-          <div class="in">
-            <div class="txt">
-              <p class="kicker">Cần ôn</p>
-              <p class="title">{d.entry.title}</p>
-              <p class="count num">{Math.min(d.n, REVIEW_MAX)}{d.n > REVIEW_MAX ? '+' : ''} câu cần ôn</p>
-            </div>
-            <Button variant="primary" icon="retry" onclick={() => review(d.entry.id)}>Ôn ngay</Button>
-          </div>
-        </IndexCard>
-      {/each}
-      {#if resume}
       <IndexCard plain class="resume">
         <div class="in">
           <div class="txt">
@@ -71,7 +38,6 @@
           <Button variant="primary" icon="next" onclick={go_on}>Tiếp tục</Button>
         </div>
       </IndexCard>
-      {/if}
     </div>
   </section>
 {/if}
@@ -79,9 +45,8 @@
 <style>
   .today { margin-bottom: 28px; }
   h2 { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: 10px; }
-  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 420px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
-  .strip > :global(*) { scroll-snap-align: start; min-width: 0; }
-  @media (max-width: 599px) { .strip { grid-auto-columns: 100%; } }
+  .strip { display: grid; grid-template-columns: minmax(0, 420px); }
+  .strip > :global(*) { min-width: 0; }
   .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
   .txt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
   .kicker { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }

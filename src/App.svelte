@@ -38,7 +38,6 @@
   type Lazy = Component<any> | null // eslint-disable-line @typescript-eslint/no-explicit-any
   let Play = $state<Lazy>(null)
   let Result = $state<Lazy>(null)
-  let Challenge = $state<Lazy>(null)
   let Key = $state<Lazy>(null)
   let Read = $state<Lazy>(null)
   let Shared = $state<Lazy>(null)
@@ -46,7 +45,6 @@
     const n = router.route.name
     if ((n === 'play' || n === 'review') && !Play) void import('./views/Play/Play.svelte').then((m) => (Play = m.default))
     else if (n === 'result' && !Result) void import('./views/Result/Result.svelte').then((m) => (Result = m.default))
-    else if (n === 'challenge' && !Challenge) void import('./views/Challenge/Challenge.svelte').then((m) => (Challenge = m.default))
     else if (n === 'key' && !Key) void import('./views/Key/Key.svelte').then((m) => (Key = m.default))
     else if (n === 'read' && !Read) void import('./views/Read/Read.svelte').then((m) => (Read = m.default))
     else if (n === 'shared' && !Shared) void import('./views/Shared/Shared.svelte').then((m) => (Shared = m.default))
@@ -72,9 +70,7 @@
     {:else if router.route.name === 'play' || router.route.name === 'review'}
       {#if Play}<Play id={router.route.id} review={router.route.name === 'review'} />{/if}
     {:else if router.route.name === 'key'}
-      {#if Key}<Key id={router.route.id} />{/if}
-    {:else if router.route.name === 'challenge'}
-      {#if Challenge}<Challenge id={router.route.id} />{/if}
+      {#if Key}<Key id={router.route.id} paper={router.route.paper} />{/if}
     {:else if router.route.name === 'read'}
       {#if Read}<Read id={router.route.id} section={router.route.section} />{/if}
     {:else if router.route.name === 'lab-blocks'}

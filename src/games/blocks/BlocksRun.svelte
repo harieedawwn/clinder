@@ -8,7 +8,7 @@
   import { multiplier, STAGES } from '../../core/blocks/score'
   import { answerRevive, answerTool, canAsk, canRevive, declineRevive, dropCharge, holdSlot, takeHold, toolsLeft, TOOL_NAME, useCell, useFreeRedeal, useRotate, type Tool } from '../../core/blocks/tools'
   import { effects, MAX_ACTIVE, offer, pickUpgrade, type Upgrade } from '../../core/blocks/upgrades'
-  import { Picker } from '../../core/challenge'
+  import { Picker } from '../../core/blocks/picker'
   import { parse } from '../../core/parse'
   import { buzz } from '../../lib/haptics'
   import { play } from '../../lib/sound'
@@ -133,7 +133,7 @@
 
   function revealed(r: Revealed) {
     if (!q) return
-    if (id) recordAnswer(q.item.id, r.score, known)
+    if (id) recordAnswer(q.item.id, r.score)
     if (!r.ok) picker?.miss(q.item.id)
   }
 

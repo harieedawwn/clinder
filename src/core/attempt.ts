@@ -3,6 +3,27 @@ import type { Answer, Mastery } from './grade'
 import { seedFrom, shuffle, shuffledIndices } from './shuffle'
 import { isScored, type ClozeItem, type GroupItem, type Item, type Kind, type MatchItem, type OrderItem, type QuizSet } from './types'
 
+/** Suffix of a card's second showing in the same session (marked chưa nhớ). */
+const REPEAT = '~2'
+export const baseId = (id: string): string => (id.endsWith(REPEAT) ? id.slice(0, -REPEAT.length) : id)
+
+/** A forgotten card comes back once, at the end; marking it remembered takes the repeat away again. */
+export function withRepeat(order: readonly string[], id: string, forgot: boolean): string[] {
+  const again = baseId(id) + REPEAT
+  if (id === again) return [...order]
+  if (!forgot) return order.filter((x) => x !== again)
+  return order.includes(again) ? [...order] : [...order, again]
+}
+
+/** Items of an attempt order; a repeated card is a copy under its own id, so it starts unanswered. */
+export function orderItems(set: QuizSet, order: readonly string[]): Item[] {
+  const byId = new Map(set.items.map((it) => [it.id, it]))
+  return order.flatMap((id) => {
+    const it = byId.get(baseId(id))
+    return it ? [it.id === id ? it : { ...it, id }] : []
+  })
+}
+
 /** Item ids to play, in order. Shuffles within sections; items sharing a note stay together, the note's order kept. */
 export function buildOrder(set: QuizSet, opts: { shuffle: boolean; seed: number; kinds: ReadonlySet<Kind>; only?: readonly string[] }): string[] {
   const only = opts.only ? new Set(opts.only) : null

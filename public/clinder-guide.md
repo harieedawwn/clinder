@@ -7,7 +7,7 @@ Bạn chỉ viết **chữ thuần** theo các mẫu dưới đây. Không viế
 ## 0. Năm điều bắt buộc
 
 1. **Chỉ xuất nội dung clinder.** Tạo được tệp thì xuất một tệp `.txt`. Không thì đặt toàn bộ trong **một** khối code ```text duy nhất. Không chen lời dẫn, lời chào vào giữa.
-2. **Không hỏi lại** khi người dùng chỉ gửi file này kèm tài liệu: tự chọn dạng câu phù hợp (mục 6) và phủ hết các ý quan trọng. Ngoại lệ: người dùng yêu cầu "lên kế hoạch" (mục 1).
+2. **Không hỏi lại** khi người dùng chỉ gửi file này kèm tài liệu: tự chọn dạng câu phù hợp (mục 3 và 6) và phủ hết các ý quan trọng. Ngoại lệ: người dùng yêu cầu "lên kế hoạch" (mục 1).
 3. **Yêu cầu của người dùng luôn thắng** mặc định trong file này (số câu, dạng câu, độ khó, cấu trúc đề...).
 4. **Đúng trước, hay sau.** Chỉ dùng kiến thức trong tài liệu hoặc kiến thức chuẩn bạn chắc chắn. Không bịa số liệu, năm, tên riêng. Mỗi câu chỉ có một cách hiểu, đáp án không gây tranh cãi.
 5. **Viết cùng ngôn ngữ với tài liệu**, đúng chính tả, đủ dấu. Từ khoá cú pháp (`mcq`, `geo`, `fill`...) giữ nguyên tiếng Anh như mẫu.
@@ -59,32 +59,49 @@ Sóng ngang là sóng có phương dao động của các phần tử môi trư�
 - Nội dung câu hỏi là các dòng ngay sau `--- dạng`, trước dòng đáp án đầu tiên; dài bao nhiêu dòng cũng được.
 - `?? ...` **giải thích** (hiện sau khi trả lời; nên có ở hầu hết các câu) · `!! ...` **gợi ý** (bấm mới hiện) · `// ...` ghi chú riêng, ứng dụng bỏ qua.
 
-## 3. Bảng tra nhanh
+## 3. Tình huống → dùng gì
 
-| Dạng | Dùng khi | Cú pháp cốt lõi |
+Tìm tình huống giống nội dung đang có, dùng đúng công cụ ở hàng đó. Cột "Đừng dùng khi" quan trọng như cột bên cạnh.
+
+### 3.1. Chọn dạng câu (`--- dạng`)
+
+| Tình huống | Dạng | Đừng dùng khi |
 |---|---|---|
-| `mcq` | trắc nghiệm 1 hoặc nhiều đáp án | `+ đúng` · `- sai` |
-| `tf` | đúng/sai nhiều mệnh đề (kiểu THPT) | `+ mệnh đề đúng` · `- mệnh đề sai` |
-| `short` | trả lời ngắn, đáp số | `= đáp án` (nhiều dòng = nhiều đáp án nhận) |
-| `cloze` | điền chỗ trống | `{{đáp án}}` · `{{a\|b}}` |
-| `match` | nối cột | `trái :: phải` |
-| `order` | sắp xếp thứ tự | `- mục` theo đúng thứ tự |
-| `group` | phân loại | `[Nhóm]` rồi `- mục` |
-| `spot` | tìm lỗi sai, tìm bước sai | `{đoạn}` · `{!đoạn sai => sửa}` |
-| `essay` | tự luận, học thuộc | câu hỏi `>>>` bài mẫu có `[[từ khoá]]` |
-| `flash` | thẻ ghi nhớ | mặt trước `>>>` mặt sau |
-| `note` | lý thuyết, đoạn đọc, số liệu dùng chung | chỉ nội dung |
-| `mindmap` | sơ đồ tư duy | dòng gốc rồi danh sách thụt lề |
+| Một ý hỏi, có đáp án đúng và 3 lỗi sai dễ mắc | `mcq` | không nghĩ ra được phương án sai hợp lí → `short` |
+| Một đoạn thông tin, xét nhiều mệnh đề (kiểu THPT) | `tf` | các mệnh đề không liên quan cùng ngữ cảnh → tách nhiều `mcq` |
+| Đáp án là một số hoặc 1–4 từ, người học tự viết | `short` | đáp án là cả câu, có nhiều cách diễn đạt → `essay` |
+| Nhớ đúng từ khoá, công thức, chính tả trong câu có sẵn | `cloze` | chỗ trống điền được nhiều từ khác nhau → `mcq` |
+| 3–8 cặp tương ứng 1–1 (người – việc, từ – nghĩa) | `match` | một vế dùng cho nhiều cặp → `group` |
+| Trình tự có một thứ tự duy nhất (thời gian, quy trình, câu trong đoạn) | `order` | thứ tự đổi được mà vẫn đúng |
+| Xếp 4–12 mục vào 2–4 loại | `group` | một mục thuộc được hai loại |
+| Tìm chỗ sai trong câu, lời giải, đoạn mã | `spot` | cả câu đều sai hoặc không chỉ ra được đoạn cụ thể |
+| Trình bày ý nghĩa, nguyên nhân, dàn ý, học thuộc | `essay` | ý trả lời chỉ vài từ → `short` hoặc `flash` |
+| Thuật ngữ, công thức, từ vựng cần nhớ nhanh | `flash` | mặt sau dài quá 3 dòng → `essay` |
+| Đoạn đọc, bảng số liệu, đề chung, lí thuyết | `note` | muốn chấm điểm (note không chấm) |
+| Tóm tắt cả bài theo cành nhánh | `mindmap` | dữ liệu dạng bảng, mốc thời gian hay quá trình một chiều |
 
-| Khối vẽ (đặt trong nội dung bất kỳ) | Vẽ ra |
+### 3.2. Chọn hình vẽ (`::: tên`)
+
+| Tình huống | Khối | Đừng dùng khi |
+|---|---|---|
+| Hình phẳng, hình không gian, tia sáng, lực | `::: geo` | đường cong của hàm số → `plot` |
+| Đồ thị hàm số, đồ thị x–t, v–t, số liệu đo | `::: plot` | số liệu theo hạng mục (năm, nước) → `chart` |
+| Bảng biến thiên, bảng xét dấu | `::: bbt` | bảng số liệu thường → bảng markdown |
+| So sánh số liệu, cơ cấu, tăng trưởng | `::: chart bar` (hoặc line, pie...) | chỉ 1–2 con số → viết bằng chữ |
+| Mốc có năm, ngày, giai đoạn | `::: timeline` | câu hỏi yêu cầu sắp xếp chính các mốc đó (lộ đáp án) |
+| Quá trình, chuỗi phản ứng, sơ đồ khối | `::: flow` | ý phân cấp cha – con → `mindmap` |
+| Sơ đồ tư duy nhỏ nằm trong một câu hoặc note | `::: mindmap` | tóm tắt cả bài → `--- mindmap` |
+
+### 3.3. Chọn theo mục tiêu học
+
+| Mục tiêu | Ưu tiên |
 |---|---|
-| `::: geo` … `:::` | hình học phẳng, hình không gian (tự tính nét khuất) |
-| `::: plot` … `:::` | đồ thị hàm số, đồ thị vật lí, điểm số liệu |
-| `::: bbt` … `:::` | bảng biến thiên, bảng xét dấu |
-| `::: chart bar` … `:::` | biểu đồ cột, đường, tròn, miền, kết hợp |
-| `::: timeline` … `:::` | trục thời gian, niên biểu |
-| `::: flow` … `:::` | sơ đồ quá trình, chuỗi phản ứng |
-| `::: mindmap` … `:::` | sơ đồ tư duy nhỏ bên trong một câu hoặc note |
+| Nhớ khái niệm, công thức, từ vựng | `flash`, `cloze`, `match`, `mindmap` |
+| Hiểu bản chất, tránh nhầm lẫn | `mcq` (phương án sai là lỗi hay mắc), `tf`, `spot` |
+| Vận dụng tính toán | `short`, `mcq` có số liệu, `spot` cho bước giải sai |
+| So sánh, phân loại | `group`, `match`, bảng trong `note`, `chart` |
+| Trình tự, quá trình | `order`, `timeline`, `flow` |
+| Viết luận, trình bày | `essay`, `mindmap` dàn ý |
 
 ## 4. Các dạng câu hỏi
 
@@ -386,9 +403,9 @@ Tinh bột -[enzim]-> Glucozơ -[lên men rượu]-> Etanol -[lên men giấm]->
 
 ### 5.7. Ảnh của người học
 
-AI không tạo được tệp ảnh. Khi người học gửi ảnh (hình trong sách, ảnh chụp vở, bản đồ, bố trí thí nghiệm) và câu hỏi cần nhìn hình, hãy **đánh số ảnh theo thứ tự nhận được** (ảnh 1 = ảnh đầu tiên) rồi nhắc đến bằng `![mô tả ngắn](anh:1)`. Dùng được trong đề, phương án, giải thích và ngữ cảnh. Người học tự thêm tệp ảnh vào ứng dụng; bạn không bao giờ viết dòng `@anh` hay dữ liệu ảnh.
+AI không tự tạo ra ảnh. Khi câu hỏi cần nhìn hình trong tài liệu (hình sách, bản đồ, thí nghiệm), nhắc đến ảnh bằng `![mô tả ngắn](anh:…)`, dùng được trong đề, phương án, giải thích, ngữ cảnh. Không bao giờ viết dòng `@anh` hay dữ liệu ảnh. Hình vẽ lại được bằng `:::` thì ưu tiên vẽ.
 
-Nếu ảnh là cả trang, hãy cắt đúng hình cần dùng bằng `@x,y,w,h` (phần trăm của ảnh gốc: trái, trên, rộng, cao), ước lượng bằng mắt: `![Hình 3.2](anh:1@12,30,50,40)`.
+**Cách thường (không cần chạy code):** đánh số ảnh theo thứ tự người dùng gửi (ảnh 1 = ảnh đầu tiên): `![Hình 3.2](anh:1)`. Ảnh cả trang thì cắt đúng hình bằng `@x,y,w,h` (phần trăm ảnh gốc: trái, trên, rộng, cao, ước lượng bằng mắt). Sau khối code, báo một dòng, ví dụ: "Ảnh cần thêm: ảnh 1 = trang 12, ảnh 2 = trang 15". Người học tự thêm ảnh trong ứng dụng.
 
 ```text
 --- mcq
@@ -400,24 +417,141 @@ Dựa vào hình, bước sóng của sóng là bao nhiêu?
 ?? Khoảng cách giữa hai đỉnh liên tiếp là một bước sóng.
 ```
 
-**Khi tài liệu có hình mà câu hỏi cần, và người dùng chưa nói xử lý ảnh thế nào:**
-- AI **chạy được code và tạo được tệp**: hỏi MỘT câu ngắn trước khi viết — có muốn kèm ảnh trong một tệp `.zip` không (mặc định: có). Nếu có: tự cắt từng hình cần dùng, đặt tên rõ (vd. `hinh-3-2.png`), nhắc bằng tên tệp `![Hình 3.2](anh:hinh-3-2.png)`, rồi trả MỘT tệp `.zip` gồm tệp bộ câu hỏi `.txt` + các ảnh.
-- AI **không tạo được tệp**: không hỏi; viết `anh:N` như trên và kết thúc bằng một dòng báo ảnh cần thêm, vd. "Ảnh cần thêm: ảnh 1 = trang 12, ảnh 2 = trang 15".
-- Không bao giờ đưa dữ liệu ảnh vào văn bản.
+**Cách `.zip` (chỉ khi bạn chạy được code và tạo được tệp):** hỏi một câu ngắn "Kèm ảnh trong tệp .zip nhé?" (mặc định: có). Nếu có: tự cắt từng hình, đặt tên rõ (`hinh-3-2.png`), nhắc bằng tên tệp `![Hình 3.2](anh:hinh-3-2.png)`, rồi trả một tệp `.zip` gồm tệp `.txt` và các ảnh.
 
-## 6. Chọn công cụ theo môn
+## 6. Công thức theo môn
 
-| Môn | Nên dùng nhiều |
-|---|---|
-| Toán | `mcq`, `tf`, `short` (đáp số); `geo`, `plot`, `bbt` cho hình, đồ thị, bảng biến thiên; `spot` cho bước giải sai |
-| Vật lí | `mcq`, `tf`, `short`; `plot` (đồ thị x–t, v–t, đường đặc trưng), `geo` (hình quang học, lực); `flash` công thức |
-| Hóa học | `mcq`, `tf`, `short`; `\ce{}` cho mọi công thức; `flow` chuỗi phản ứng; `group` phân loại chất |
-| Sinh học | `mcq`, `tf`, `short`; `flow` quá trình; `match` cấu trúc – chức năng; `mindmap` |
-| Lịch sử | `mcq`, `tf`; `timeline`, `order` trình tự; `match` sự kiện – nhân vật; `essay` ý nghĩa, nguyên nhân |
-| Địa lí | `mcq`, `tf`, `short`; `chart` và bảng số liệu trong `note`; `short` tính tỉ lệ, tốc độ tăng |
-| Tiếng Anh | `mcq`; `cloze` (đoạn văn điền từ); `spot` (tìm lỗi sai); `order` (sắp xếp câu thành hội thoại, đoạn văn); `note` đoạn đọc + `mcq` |
-| Ngữ văn | `essay` (dàn ý, bài mẫu có từ khoá); `mindmap` tác phẩm; `note` đoạn trích + `mcq`/`tf` đọc hiểu |
-| GDKT&PL, Công nghệ, Tin | `mcq`, `tf`; `flash` khái niệm; `match` |
+Mỗi môn: nội dung hay gặp → dạng và hình nên dùng, kèm một ví dụ nhỏ.
+
+### Toán
+Định lí, tính chất → `tf`, `mcq` · tính đáp số → `short` · đồ thị, hình, biến thiên → `plot`, `geo`, `bbt` · lời giải sai → `spot`.
+
+```text
+--- short
+Hàm số $y = x^3 - 3x$ đạt cực đại tại $x$ bằng bao nhiêu?
+= -1
+?? $y' = 3x^2 - 3 = 0 \Rightarrow x = \pm 1$, $y'$ đổi từ dương sang âm tại $x = -1$.
+```
+
+### Vật lí
+Định luật, công thức → `flash`, `mcq` · bài tính → `short` · đồ thị chuyển động, sóng → `plot` · quang hình, lực → `geo`.
+
+```text
+--- mcq
+Đồ thị vận tốc – thời gian dưới đây mô tả chuyển động nào?
+::: plot
+axes t v
+y = 2t + 4
+x: 0 .. 5
+:::
++ Nhanh dần đều
+- Chậm dần đều
+- Thẳng đều
+- Đứng yên
+```
+
+### Hóa học
+Công thức luôn dùng `\ce{}` · chuỗi phản ứng → `flow` · phân loại chất → `group` · tính mol, khối lượng → `short`.
+
+```text
+--- group
+Phân loại các hợp chất.
+[Axit]
+- $\ce{HCl}$
+- $\ce{H2SO4}$
+[Bazơ]
+- $\ce{NaOH}$
+- $\ce{Ca(OH)2}$
+```
+
+### Sinh học
+Cấu trúc – chức năng → `match` · quá trình → `flow`, `order` · thí nghiệm → `note` + `tf`.
+
+```text
+--- order
+Sắp xếp các kì của nguyên phân.
+- Kì đầu
+- Kì giữa
+- Kì sau
+- Kì cuối
+```
+
+### Lịch sử
+Sự kiện, mốc → `match`, `order`, `note` có `timeline` · nguyên nhân, ý nghĩa → `essay` · đánh giá → `tf`.
+
+```text
+--- match
+Nối sự kiện với năm.
+Khởi nghĩa Hai Bà Trưng :: 40
+Chiến thắng Bạch Đằng :: 938
+Cách mạng tháng Tám :: 1945
+```
+
+### Địa lí
+Số liệu → `note` có `chart` hoặc bảng, rồi `mcq`, `short` · đặc điểm vùng → `tf`, `group`.
+
+```text
+--- note
+::: chart pie
+title: Cơ cấu sử dụng đất (giả định)
+unit: %
+cols: Nông nghiệp | Lâm nghiệp | Khác
+Tỉ lệ: 39 | 45 | 16
+:::
+
+--- mcq
+Loại đất nào chiếm tỉ lệ lớn nhất?
++ Lâm nghiệp
+- Nông nghiệp
+- Khác
+```
+
+### Ngữ văn
+Đọc hiểu → `note` đoạn trích + `mcq`, `tf` · nghị luận, phân tích → `essay` · tác phẩm, nhân vật → `mindmap`.
+
+```text
+--- essay
+Vẻ đẹp của nhân vật bà cụ Tứ trong truyện "Vợ nhặt".
+>>>
+- Một người mẹ [[giàu lòng nhân hậu]], cưu mang người vợ nhặt giữa [[nạn đói 1945]].
+- Luôn hướng về [[tương lai]], gieo niềm tin cho các con.
+```
+
+### Tiếng Anh
+Ngữ pháp → `spot`, `mcq` · từ vựng → `flash`, `match` · đoạn điền từ → `cloze bank` · sắp xếp hội thoại → `order`.
+
+```text
+--- cloze bank
+She has lived in Hue {{since}} 2019 and has worked there {{for}} three years.
+- during
+- from
+```
+
+### Tin học
+Khái niệm → `flash`, `mcq` · đọc mã, tìm lỗi → `spot` (mỗi dòng mã một đoạn; không dùng `{ }` của ngôn ngữ trong đoạn) · thuật toán → `order`, `flow`.
+
+```text
+--- spot
+Đoạn mã tính tổng từ 1 đến n có **một** dòng sai.
+{s = 0}
+{!for i in range(1, n): => for i in range(1, n + 1):}
+{s = s + i}
+{print(s)}
+```
+
+### GDCD, GDKT&PL
+Tình huống pháp luật → `note` tình huống + `tf` · quyền và nghĩa vụ → `group`, `match` · khái niệm → `flash`.
+
+```text
+--- tf
+Anh H, 20 tuổi, tự ý mở điện thoại của bạn để đọc tin nhắn.
++ Anh H xâm phạm quyền được bảo đảm bí mật thư tín, điện thoại.
+- Hành vi này đúng vì hai người là bạn thân.
++ Người bạn có quyền yêu cầu anh H chấm dứt hành vi.
+- Anh H chỉ sai khi phát tán tin nhắn ra ngoài.
+```
+
+### Mặc định và đề thi
 
 **Mặc định** khi người dùng không yêu cầu gì: 20–40 câu tuỳ độ dài tài liệu, chia `##` theo bài hoặc chủ đề; khoảng một nửa `mcq` + `tf`, còn lại dùng dạng hợp nội dung; độ khó tăng dần trong mỗi phần (nhận biết → thông hiểu → vận dụng); cuối mỗi bài thêm một `mindmap` tóm tắt nếu tài liệu là lý thuyết; thêm `essay` cho ý lớn cần học thuộc.
 
@@ -454,6 +588,23 @@ Công thức: luôn trong `$...$` (trong dòng) hoặc `$$...$$` (dòng riêng),
 ?? $n_{\ce{CH4}} = 0{,}1$ mol $\Rightarrow n_{\ce{H2O}} = 0{,}2$ mol $\Rightarrow m = 3{,}6$ g.
 ```
 
+### Lỗi hay gặp
+
+| Sai | Đúng |
+|---|---|
+| `A. Hà Nội` rồi `Đáp án: A` | `+ Hà Nội` và các dòng `- ...` |
+| `mcq` không có dòng `+` | ít nhất một dòng `+` |
+| `short` đáp án là cả câu dài | chuyển sang `essay` |
+| `Thủ đô là ___` | `Thủ đô là {{Hà Nội}}` |
+| `Sắt - Fe` trong `match` | `Sắt :: Fe` |
+| `order` liệt kê đã xáo trộn | viết theo đúng thứ tự, ứng dụng tự xáo |
+| `x^2`, `H₂O` ngoài công thức | `$x^2$`, `$\ce{H2O}$` |
+| `essay`, `flash` thiếu `>>>` | đề, rồi dòng `>>>`, rồi đáp án |
+| `spot` không có đoạn `{! }` | đánh dấu đoạn sai bằng `{!sai => đúng}` |
+| Quên dòng `:::` đóng khối vẽ | mỗi `::: tên` có một dòng `:::` |
+| Số liệu `chart` viết `7.489` (nghìn) | `7489` |
+| Tự vẽ bằng HTML, SVG, ký tự | dùng khối `:::` |
+
 ## 8. Bộ bài dài: chia phần
 
 Nếu bộ bài quá dài so với một lần trả lời của bạn, **đừng rút gọn hay bỏ dở giữa câu**. Chia thành nhiều phần:
@@ -463,6 +614,7 @@ Nếu bộ bài quá dài so với một lần trả lời của bạn, **đừn
 
 ## 9. Tự kiểm tra trước khi gửi
 
+- [ ] Mỗi câu đúng tình huống ở mục 3; không lạm dụng một dạng.
 - [ ] Dòng đầu là `# Tên bộ`; không có lời chào, lời dẫn trong khối kết quả.
 - [ ] Mỗi câu bắt đầu bằng `--- dạng` thuộc: mcq, tf, short, cloze, match, order, group, spot, essay, flash, note, mindmap.
 - [ ] `mcq` ≥ 2 phương án, ≥ 1 dòng `+` · `tf` 2–6 dòng `+`/`-` · `short` ≥ 1 dòng `=` · `cloze` có `{{ }}` · `match` ≥ 2 dòng `::` · `order` ≥ 3 dòng `-` đúng thứ tự · `group` ≥ 2 nhóm · `spot` ≥ 2 đoạn `{ }` và có `{! }` · `essay`/`flash` có `>>>`.
