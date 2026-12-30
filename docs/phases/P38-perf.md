@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30T23:20Z
 Needs: -
 Touches: src/games/dig/**, src/core/dig/dealer*.ts (only to time-slice/offload), src/styles/** + src/ui/Glass* + src/lib/vt.ts (part B only), vite.config.ts (precache), tests/e2e/perf*.mjs
 Model: Opus 5.5 · medium — performance work inside the renderer Opus built, where every cut must keep the look; judgment about what the eye won't miss
