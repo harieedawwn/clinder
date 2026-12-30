@@ -81,7 +81,8 @@
 
   /** One tap anywhere continues, but not the tap that gave the answer. */
   function tapAway() {
-    if (needsTap && Date.now() - shownAt > 300) resolve()
+    // the click that pressed Tiếp tục bubbles here after the owner has dropped the question: `done` goes first
+    if (!done && needsTap && Date.now() - shownAt > 300) resolve()
   }
 
   function askHint() {

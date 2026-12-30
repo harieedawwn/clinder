@@ -64,6 +64,10 @@
     if (!attempt) return
     startOptions.fresh = true
     startOptions.mode = attempt.mode
+    startOptions.mixOptions = !attempt.fixedOptions
+    // a card session repeats as a card session
+    startOptions.study = !!attempt.study
+    startOptions.mind = attempt.order.some(isMindCard)
     startOptions.only = onlyWrong ? wrong.map(({ it }) => it.id) : null
     go(`/play/${id}`)
   }

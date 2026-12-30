@@ -4,7 +4,7 @@
   import { fullscreenKeys } from './lib/fullscreen.svelte'
   import { startPwa } from './lib/pwa'
   import { preloadSounds, unlockAudio } from './lib/sound'
-  import { loadLibrary } from './state/library.svelte'
+  import { loadLibrary, refreshLibrary } from './state/library.svelte'
   import { router, viewTransitions } from './state/router.svelte'
   import { applySettings, motionReduced } from './state/settings.svelte'
   import Toast from './ui/Toast.svelte'
@@ -58,6 +58,7 @@
 </script>
 
 <svelte:window onpointerdown={gesture} onkeydown={fullscreenKeys} />
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && void refreshLibrary()} />
 
 <TopBar onsettings={() => (settingsOpen = true)} railed={router.route.name === 'home' || router.route.name === 'guide'} />
 

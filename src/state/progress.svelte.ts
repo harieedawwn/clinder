@@ -51,24 +51,33 @@ const empty = (): Progress => ({ current: null, last: null, history: [], results
 export const progress = $state({ setId: '', data: empty() })
 
 let timer = 0
+/** There is something to write. A tab that only read must never write back over what another tab saved. */
+let dirty = false
 
 export async function loadProgress(setId: string): Promise<Progress> {
   if (progress.setId === setId) return progress.data
   flush()
-  let data: Progress
-  try {
-    data = { ...empty(), ...((await get<Progress>(key(setId))) ?? {}) }
-  } catch {
-    data = empty()
-  }
+  const data = await read(setId)
   progress.setId = setId
   progress.data = data
   return progress.data
 }
 
+async function read(setId: string): Promise<Progress> {
+  try {
+    return { ...empty(), ...((await get<Progress>(key(setId))) ?? {}) }
+  } catch {
+    return empty()
+  }
+}
+
+/** A set's progress for showing only: the shared store stays on the set in use. */
+export const peekProgress = async (setId: string): Promise<Progress> => (progress.setId === setId ? progress.data : read(setId))
+
 /** The loaded progress now belongs to another set id (a shared set saved to the library). */
 export function moveProgress(newId: string): void {
   progress.setId = newId
+  dirty = true
   flush()
 }
 
@@ -76,12 +85,14 @@ export function moveProgress(newId: string): void {
 export function flush(): void {
   clearTimeout(timer)
   timer = 0
-  if (!progress.setId) return
+  if (!progress.setId || !dirty) return
+  dirty = false
   void set(key(progress.setId), $state.snapshot(progress.data)).catch(() => {})
 }
 
 /** Persist after a short pause; call after every change. */
 export function saveSoon(): void {
+  dirty = true
   clearTimeout(timer)
   timer = window.setTimeout(flush, 300)
 }
@@ -89,6 +100,7 @@ export function saveSoon(): void {
 export function startAttempt(a: Omit<Attempt, 'id' | 'pos' | 'answers' | 'scores' | 'startedAt'>): Attempt {
   const now = Date.now()
   progress.data.current = { ...a, id: now.toString(36), pos: 0, answers: {}, scores: {}, startedAt: now }
+  dirty = true
   flush()
   return progress.data.current
 }
@@ -103,6 +115,7 @@ export function finishAttempt(scores: Record<string, number>, percent: number): 
   progress.data.results = { ...progress.data.results, ...scores }
   // Card-only sessions have no score, so they stay out of the history ("Lần trước ...").
   if (!done.study && Object.keys(scores).length) progress.data.history = [{ at: done.finishedAt!, mode: done.mode, percent, count: done.order.length }, ...progress.data.history].slice(0, HISTORY_MAX)
+  dirty = true
   flush()
   return done
 }

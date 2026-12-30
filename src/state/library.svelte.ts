@@ -41,6 +41,13 @@ export async function loadLibrary(): Promise<void> {
   library.ready = true
 }
 
+/** Another tab may have added or removed sets: read the index again before this one writes it back. */
+export async function refreshLibrary(): Promise<void> {
+  // blocked storage returns nothing: keep what is in memory
+  const stored = await get<SetEntry[]>(INDEX).catch(() => undefined)
+  if (stored) library.entries = stored
+}
+
 function persistIndex(): Promise<void> {
   return set(INDEX, $state.snapshot(library.entries)).catch(() => {})
 }

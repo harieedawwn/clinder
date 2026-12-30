@@ -101,6 +101,7 @@
     startOptions.pick = null
     startOptions.study = false
     startOptions.mode = 'practice'
+    startOptions.shuffle = opt.shuffle
     startOptions.mixOptions = opt.mixOptions
     void touchSet(entry.id, { openedAt: Date.now() })
     onstart?.()
