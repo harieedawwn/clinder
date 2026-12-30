@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 16:03 UTC
 Needs: P32
 Touches: src/games/dig/** (new), src/lib/sound.ts, src/lib/sfx/** (new), public/sfx/** (new), assets-src/sfx/**, package.json (three), src/state/router.svelte.ts, src/App.svelte (lab route only)
 Model: Opus 5.5 · medium — 3D look, cel shading and explosion feel are pure taste
