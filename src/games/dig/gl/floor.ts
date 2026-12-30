@@ -101,6 +101,9 @@ export class Floor {
       new THREE.ShaderMaterial({ uniforms: { uGround: this.ground }, vertexShader: VERT, fragmentShader: SHADOW_FRAG, transparent: true, depthWrite: false }),
     )
     shade.renderOrder = -1
+    // painted after the columns, which hide most of them
+    floor.renderOrder = slab.renderOrder = 0.5
+    for (const m of [floor, slab, shade]) m.matrixAutoUpdate = false
     this.group.add(floor, slab, shade)
   }
 

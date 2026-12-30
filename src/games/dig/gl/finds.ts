@@ -85,6 +85,12 @@ export class Finds {
     this.draw()
   }
 
+  /** Build every shape now, so a chest coming into view never holds up a blast. */
+  warm(): void {
+    for (const name of Object.keys(SHAPES)) if (!this.meshes.has(name)) this.make(name)
+    this.draw()
+  }
+
   take(i: number): void {
     this.find[i] = 0
     this.draw()
@@ -117,7 +123,10 @@ export class Finds {
     for (const [name, pair] of this.meshes) {
       const cells = (at.get(name) ?? []).slice(0, CAP)
       cells.forEach((i, k) => pair[0].setMatrixAt(k, M.makeTranslation(cellX(i), this.terrain.height[i], cellZ(i))))
-      for (const m of pair) m.count = cells.length
+      for (const m of pair) {
+        m.count = cells.length
+        m.visible = cells.length > 0
+      }
       pair[0].instanceMatrix.needsUpdate = true
     }
   }
@@ -129,6 +138,7 @@ export class Finds {
     hull.instanceMatrix = solid.instanceMatrix
     for (const m of [solid, hull]) {
       m.frustumCulled = false
+      m.matrixAutoUpdate = false
       this.group.add(m)
     }
     this.meshes.set(name, [solid, hull])

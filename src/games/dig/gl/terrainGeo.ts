@@ -3,14 +3,14 @@
 import * as THREE from 'three'
 import type { BiomeId } from '../../../core/dig/biomes'
 import { CORE, DIRT, GRAVEL, HOT, ICE, METAL, MUSH, ORE, SAND, STONE, WALL } from '../../../core/dig/terrain'
-import { ball, box, build, crystal, part, rand, rock, tube } from './geo'
+import { ball, bottomless, box, build, crystal, part, rand, rock, tube } from './geo'
 import { GOLD } from './palette'
 import { props, type Variant } from './props'
 
 /** Which vertices show: the block itself, things that go with the first layer, things that stay to the end. */
 export const PART = { block: 0, loose: 1, fixed: 2 } as const
 
-/** aTag = (part, variant 0 = always / 1–3 = only on cells of that variant, 1 when the vertex hangs from the top). */
+/** aTag = (part, variant 0 = always / 1–3 = only in that variant's shape, 1 when the vertex hangs from the top). */
 function tag(g: THREE.BufferGeometry, kind: number, variant = 0): THREE.BufferGeometry {
   const n = g.attributes.position.count
   const t = new Float32Array(n * 3)
@@ -95,11 +95,11 @@ function details(kind: number, biome: BiomeId): THREE.BufferGeometry[] {
       const a = v * 1.7 + k * 2.9 + 0.4
       const d = v ? 0.24 : 0.05
       const r = v ? 0.1 + rnd() * 0.04 : 0.17
-      out.push(tag(part(ball(r, 2).scale(1.2, 0.62, 0.95).rotateY(a).translate(Math.cos(a) * d, r * 0.18, Math.sin(a) * d), tones[(v + k) % 3], { gloss: 0.35 }), PART.loose, v))
+      out.push(tag(part(ball(r, 1).scale(1.2, 0.62, 0.95).rotateY(a).translate(Math.cos(a) * d, r * 0.18, Math.sin(a) * d), tones[(v + k) % 3], { gloss: 0.35 }), PART.loose, v))
     }
   } else if (kind === STONE) {
     // one cut slab, sometimes with a chip beside it
-    out.push(tag(part(box(0.56, 0.1, 0.56, 0.045, 2).translate(0, 0.01, 0), '#8093c4'), PART.loose))
+    out.push(tag(part(box(0.56, 0.1, 0.56, 0.045, 1).translate(0, 0.01, 0), '#8093c4'), PART.loose))
     for (let v = 1; v <= 2; v++) out.push(tag(part(rock(0.13, v * 7, 0, 0.16).scale(1.1, 0.75, 1).translate(v === 1 ? 0.12 : -0.14, 0.08, 0.1), '#9aabd6', { flat: true }), PART.loose, v))
   } else if (kind === ORE) {
     for (let k = 0; k < 3; k++) {
@@ -112,8 +112,8 @@ function details(kind: number, biome: BiomeId): THREE.BufferGeometry[] {
     for (const [x, w] of [[-0.12, 0.09], [0.03, 0.04]]) out.push(tag(part(box(w, 0.02, 0.5, 0.009, 1).rotateY(-0.6).translate(x, 0.004, 0), '#c5f3fa', { glow: 0.6 }), PART.loose))
     for (let k = 0; k < 3; k++) out.push(tag(part(put(crystal(0.1 - k * 0.02, 0.34 - k * 0.08), 0.12 - k * 0.13, -0.02, 0.12 + (k % 2) * 0.1, k, 0.15 * k, 0.28 - k * 0.3), ['#a6ecf7', '#e6fcff', '#7fdcf0'][k], { flat: true, gloss: 1 }), PART.loose, 2))
   } else if (kind === METAL) {
-    out.push(tag(part(box(0.62, 0.11, 0.62, 0.05, 2), '#6075b0', { gloss: 0.7 }), PART.loose))
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(tag(part(ball(0.05, 2).scale(1, 0.7, 1).translate(x * 0.21, 0.06, z * 0.21), '#e9b06a', { gloss: 1 }), PART.loose))
+    out.push(tag(part(box(0.62, 0.11, 0.62, 0.05, 1), '#6075b0', { gloss: 0.7 }), PART.loose))
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(tag(part(ball(0.05, 1).scale(1, 0.7, 1).translate(x * 0.21, 0.06, z * 0.21), '#e9b06a', { gloss: 1 }), PART.loose))
     out.push(tag(part(tube(0.12, 0.12, 0.06, 6).translate(0, 0.07, 0), '#d6824a', { gloss: 0.6 }), PART.loose, 2))
   } else if (kind === CORE) {
     const tones = ['#ff8fd8', '#6ff0f2', '#b78bff', '#ff8fd8']
@@ -127,7 +127,13 @@ function details(kind: number, biome: BiomeId): THREE.BufferGeometry[] {
   return out
 }
 
-export function columnGeometry(kind: number, biome: BiomeId): THREE.BufferGeometry {
+/** The shapes of a kind by variant (0–3), each holding only what its cells show; equal ones are the same object. */
+export function columnGeometries(kind: number, biome: BiomeId): THREE.BufferGeometry[] {
   const soft = kind === METAL || kind === WALL ? 0.085 : kind === ICE || kind === CORE ? 0.1 : 0.13
-  return build([block(0.482, soft + 0.05, soft), ...details(kind, biome)])
+  // half a cell wide: neighbours meet, and the line between them is drawn by the shader
+  const all = [block(0.5, soft + 0.05, soft), ...details(kind, biome).map(bottomless)]
+  const own = (v: number) => all.filter((g) => g.attributes.aTag.getY(0) === v)
+  const base = own(0)
+  const plain = build(base)
+  return [0, 1, 2, 3].map((v) => (v && own(v).length ? build([...base, ...own(v)]) : plain))
 }

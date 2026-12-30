@@ -11,14 +11,24 @@ const P = new THREE.Vector3()
 const S = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 1, 0)
 const G = 15
+const young = (p: { t: number; life: number }) => p.t < p.life
 
 interface Chunk { x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; rz: number; sx: number; sz: number; s: number; t: number; life: number; c: readonly number[] }
+
+/** Removes what is over, in place: no new array each frame. */
+export function prune<T>(list: T[], alive: (x: T) => boolean): void {
+  let n = 0
+  for (const x of list) if (alive(x)) list[n++] = x
+  list.length = n
+}
 
 const instanced = (geo: THREE.BufferGeometry, mat: THREE.Material, cap: number, color?: THREE.InstancedBufferAttribute) => {
   const m = new THREE.InstancedMesh(geo, mat, cap)
   m.instanceColor = color ?? new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3)
   m.frustumCulled = false
+  m.matrixAutoUpdate = false
   m.count = 0
+  m.visible = false
   return m
 }
 
@@ -29,6 +39,8 @@ export class Debris {
   private hull: THREE.InstancedMesh
   /** Rises when a chunk is pulled toward this point (black hole). */
   well: { x: number; y: number; z: number; pull: number } | null = null
+
+  outlines = true
 
   constructor(shared: Shared, private ground: (x: number, z: number) => number, private cap = 420) {
     const geo = build([part(rock(0.5, 21, 0, 0.3), '#ffffff', { flat: true })])
@@ -58,7 +70,7 @@ export class Debris {
 
   step(dt: number): boolean {
     if (!this.list.length) {
-      this.solid.count = this.hull.count = 0
+      this.solid.visible = this.hull.visible = false
       return false
     }
     const w = this.well
@@ -94,22 +106,24 @@ export class Debris {
         }
       }
     }
-    this.list = this.list.filter((p) => p.t < p.life)
-    const col = this.solid.instanceColor!.array as Float32Array
-    this.list.forEach((p, k) => {
+    prune(this.list, young)
+    const col = this.solid.instanceColor!.array
+    const n = this.list.length
+    for (let k = 0; k < n; k++) {
+      const p = this.list[k]
       const s = p.s * Math.min(1, (p.life - p.t) / 0.22)
       M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, 0, p.rz)), S.set(s, s * 0.85, s))
       this.solid.setMatrixAt(k, M)
-      col.set(p.c as number[], k * 3)
-    })
-    this.solid.count = this.hull.count = this.list.length
+      col[k * 3] = p.c[0]
+      col[k * 3 + 1] = p.c[1]
+      col[k * 3 + 2] = p.c[2]
+    }
+    this.solid.count = this.hull.count = n
+    this.solid.visible = n > 0
+    this.hull.visible = n > 0 && this.outlines
     this.solid.instanceMatrix.needsUpdate = true
     this.solid.instanceColor!.needsUpdate = true
     return true
-  }
-
-  set outlines(on: boolean) {
-    this.hull.visible = on
   }
 
   clear(): void {
@@ -118,6 +132,8 @@ export class Debris {
 }
 
 interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; w: number }
+
+const flying = (p: Spark) => p.t < p.life && p.y > -0.1
 
 /** Bright slivers stretched along their flight. */
 export class Sparks {
@@ -156,18 +172,26 @@ export class Sparks {
       p.y += p.vy * dt
       p.z += p.vz * dt
     }
-    this.list = this.list.filter((p) => p.t < p.life && p.y > -0.1)
-    const col = this.mesh.instanceColor!.array as Float32Array
-    this.list.forEach((p, k) => {
+    if (!had) {
+      this.mesh.visible = false
+      return false
+    }
+    prune(this.list, flying)
+    const col = this.mesh.instanceColor!.array
+    for (let k = 0; k < this.list.length; k++) {
+      const p = this.list[k]
       const f = 1 - p.t / p.life
       P.set(p.vx, p.vy, p.vz)
       const v = P.length()
       Q.setFromUnitVectors(UP, P.normalize())
       M.compose(S.set(p.x, p.y, p.z), Q, P.set(p.w * f, Math.min(0.42, 0.05 + v * 0.03) * (0.4 + f * 0.6), p.w * f))
       this.mesh.setMatrixAt(k, M)
-      col.set(f > 0.6 ? [1, 0.98, 0.82] : f > 0.3 ? [1, 0.8, 0.3] : [1, 0.5, 0.2], k * 3)
-    })
+      col[k * 3] = 1
+      col[k * 3 + 1] = f > 0.6 ? 0.98 : f > 0.3 ? 0.8 : 0.5
+      col[k * 3 + 2] = f > 0.6 ? 0.82 : f > 0.3 ? 0.3 : 0.2
+    }
     this.mesh.count = this.list.length
+    this.mesh.visible = this.list.length > 0
     this.mesh.instanceMatrix.needsUpdate = true
     this.mesh.instanceColor!.needsUpdate = true
     return had
@@ -206,9 +230,13 @@ export class Coins {
 
   step(dt: number): boolean {
     const had = this.list.length > 0
+    if (!had) {
+      this.mesh.visible = false
+      return false
+    }
     const T = this.target
     const FLY = 0.42
-    this.list = this.list.filter((c) => {
+    prune(this.list, (c) => {
       const before = c.t
       c.t += dt
       if (c.t < 0) return true
@@ -241,6 +269,7 @@ export class Coins {
       this.mesh.setMatrixAt(n++, M)
     }
     this.mesh.count = n
+    this.mesh.visible = n > 0
     this.mesh.instanceMatrix.needsUpdate = true
     return had
   }

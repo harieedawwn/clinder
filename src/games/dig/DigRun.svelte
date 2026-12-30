@@ -33,6 +33,7 @@
   import { charge, give, labRun, maxLevels, refill, widen } from './lab'
   import Notice, { type Note } from './Notice.svelte'
   import { digKey } from './keys'
+  import Perf from './Perf.svelte'
   import { pictures } from './pictures'
   import Sheets from './Sheets.svelte'
   import Start from './Start.svelte'
@@ -76,11 +77,14 @@
   let prefs = $state(false)
   let picker = $state(false)
   let quit = $state(false)
+  let fps = $state(false)
+  let measuring = $state(false)
+  let perf: Perf
   let inspect = $state(-1)
   const art = pictures(() => game!.stage)
 
   const won = $derived(winning && !busy && !ask && !snap.offer && !snap.over)
-  const paused = $derived(shop || book || prefs || picker || quit || opening !== null)
+  const paused = $derived(shop || book || prefs || picker || quit || measuring || opening !== null)
 
   /** Everything the controls show, read from the engine once the picture has caught up. */
   function sync() {
@@ -231,6 +235,8 @@
     { label: 'Thứ tự câu hỏi', run: () => (prefs = true) },
     { label: 'Ngắm hố', run: () => look(true) },
     { label: 'Bỏ lượt', danger: true, run: () => (quit = true) },
+    { label: fps ? 'Ẩn FPS' : 'Hiện FPS', run: () => (fps = !fps) },
+    { label: 'Đo máy', run: () => { look(false); void perf.measure() } },
     ...(id ? [{ label: 'Thư viện', run: () => go('/') }] : [
       { label: 'Đổi mỏ và lối chơi', run: openStart },
       { label: 'Thử mọi quả bom', run: () => (picker = true) },
@@ -267,6 +273,7 @@
 
   onMount(() => {
     let gone = false
+    let stopArt = () => {}
     void loadBlasts()
     const ro = new ResizeObserver(() => layout())
     const mo = new MutationObserver(retheme)
@@ -304,6 +311,8 @@
       retheme()
       ready = true
       show(first)
+      game.stage.rehearse()
+      stopArt = art.prepare()
       if (id && !saved) {
         if (isNew(records)) record(first)
         else openStart()
@@ -321,6 +330,7 @@
     document.addEventListener('visibilitychange', hide)
     return () => {
       gone = true
+      stopArt()
       document.removeEventListener('visibilitychange', hide)
       ro.disconnect()
       mo.disconnect()
@@ -360,6 +370,7 @@
     onresolve={resolved} {act} oncontract={chosen} onfresh={fresh} onstay={() => { winning = false; look(false) }} ontest={test}
   />
 
+  <Perf bind:this={perf} game={() => game} ids={() => [...items.keys()]} {fps} bind:measuring />
   {#if opening}<Start choices={opening.choices} today={opening.today} {records} {art} onstart={begin} />{/if}
 </div>
 

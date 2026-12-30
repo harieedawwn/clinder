@@ -2,7 +2,7 @@
   import type { Component } from 'svelte'
   import { fade } from 'svelte/transition'
   import { fullscreenKeys } from './lib/fullscreen.svelte'
-  import { startPwa } from './lib/pwa'
+  import { partMissing, startPwa } from './lib/pwa'
   import { preloadSounds, unlockAudio } from './lib/sound'
   import { loadLibrary, refreshLibrary } from './state/library.svelte'
   import { router, viewTransitions } from './state/router.svelte'
@@ -52,7 +52,7 @@
 
   let DigRun = $state<Component<{ id?: string }> | null>(null)
   $effect(() => {
-    if ((router.route.name === 'lab-dig' || router.route.name === 'blocks') && !DigRun) void import('./games/dig/DigRun.svelte').then((m) => (DigRun = m.default))
+    if ((router.route.name === 'lab-dig' || router.route.name === 'blocks') && !DigRun) void import('./games/dig/DigRun.svelte').then((m) => (DigRun = m.default)).catch(() => partMissing('trò chơi'))
   })
 
 </script>

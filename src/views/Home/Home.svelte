@@ -5,6 +5,7 @@
   import { go, router } from '../../state/router.svelte'
   import { library_ui } from '../../state/session.svelte'
   import GuideSheet from '../Guide/GuideSheet.svelte'
+  import { drip } from '../../lib/drip.svelte'
   import { morph } from '../../lib/vt'
   import { duplicateSet, library, removeSet, renameSet, sortedEntries, type SetEntry } from '../../state/library.svelte'
   import Button from '../../ui/Button.svelte'
@@ -35,6 +36,8 @@
     let n = 0
     return list.map((g) => ({ name: g.name, items: g.items.map((e) => ({ e, index: n++ })) }))
   })
+
+  const cards = drip(() => entries.length, 12, 8)
 
   let guideOpen = $state(router.route.name === 'guide')
   let selected = $state<SetEntry | null>(null)
@@ -149,7 +152,7 @@
         {#if g.name}<h2 class="subject"><span>{g.name}</span></h2>{/if}
         <div class="grid">
           {#each g.items as { e, index } (e.id)}
-            <SetCard entry={e} {index} actions={actionsFor(e)} onopen={(el) => openSet(e, el)} />
+            {#if index < cards.count}<SetCard entry={e} {index} actions={actionsFor(e)} onopen={(el) => openSet(e, el)} />{/if}
           {/each}
         </div>
       </div>

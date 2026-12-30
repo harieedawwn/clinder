@@ -20,7 +20,7 @@ export type Motion = (s: Stage, ev: Blast, fx: Fx, bomb: BombView | null) => Tim
 
 const ORE_COL = rgb(GOLD)
 const strata = new Map(Object.entries(GROUND).map(([k, g]) => [Number(k), [g.cap, ...g.layers].map(rgb)]))
-export const share = (s: Stage) => (s.reduced ? 0.4 : [0.45, 0.7, 1][s.quality])
+export const share = (s: Stage) => (s.reduced ? 0.4 : s.detail.particles)
 
 /** Everything that happens when the blast reaches one cell. */
 export function hitCell(s: Stage, c: HitCell, fx: Fx, ox: number, oz: number, power = fx.power): void {

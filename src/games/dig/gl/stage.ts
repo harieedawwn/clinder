@@ -8,12 +8,17 @@ import { Smoke } from '../fx/smoke'
 import { bombGeometry, disposeBombs } from './bombModels'
 import { Bombs } from './bombs'
 import { Rig, type Frame } from './camera'
+import { Clock } from './clock'
 import { Finds } from './finds'
 import { Floor } from './floor'
 import { LOOKS, mood, NIGHT, tileInks } from './palette'
-import { Post } from './post'
+import { Photographer } from './photo'
+import { Post, type Smoothing } from './post'
+import { FRAME, Governor, LADDER, Pace, startLevel, type Detail } from './quality'
+import { rehearse } from './rehearse'
 import { disposeRelics } from './relicModels'
-import { Terrain } from './terrain'
+import { Soft } from './soft'
+import { Terrain, type View } from './terrain'
 import { Board, tileGeometry, TileMesh } from './tiles'
 import { hullMaterial, makeShared, toonMaterial } from './toon'
 
@@ -42,8 +47,12 @@ export class Stage {
   readonly trayCam = new THREE.OrthographicCamera()
   inks: [number, number, number][] = tileInks(false)
   reduced = false
-  /** 2 = everything, 1 = fewer pixels and particles, 0 = also no debris outlines. */
-  quality = 2
+  /** What the picture may cost right now (gl/quality.ts). */
+  detail: Detail = LADDER[0]
+  readonly governor = new Governor()
+  readonly pace = new Pace()
+  /** Told after each drawn frame: gap to the one before and script time (ms). The FPS panel listens here. */
+  onframe: ((gap: number, cost: number) => void) | null = null
   /** Extra animation from the owner (tray, drag): returns true while it moves. */
   onstep: (dt: number) => boolean = () => false
   /** Counter position in canvas px, for coins. */
@@ -54,35 +63,40 @@ export class Stage {
   private trayScene = new THREE.Scene()
   private solid = toonMaterial(this.shared)
   private hull = hullMaterial(this.shared)
+  private tileMat = toonMaterial(this.shared, true)
+  private soft: Soft
+  private pinned = false
+  private pixelsStale = true
+  private view: View = { x0: 0, x1: 0, z0: 0, z1: 0 }
+  readonly photos: Photographer
   private tileGeo = tileGeometry()
   /** Page-coloured strip the tray lies on. */
   private strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: NIGHT, depthWrite: false, depthTest: false }))
   band = { x: 0, y: 0, w: 0, h: 0 }
   private frame: Frame = { w: 1, h: 1, top: 0, bottom: 0, left: 0, right: 0 }
-  private queue: { t: number; fn: () => void }[] = []
-  private time = 0
-  private freeze = 0
-  private slowed = { scale: 1, left: 0 }
+  private clock = new Clock()
   private raf = 0
   private last = 0
   private light = { t: 1, life: 1, peak: 0 }
-  private probe = { n: 0, sum: 0 }
   private lost = false
+  private movers: { step: (dt: number) => boolean }[]
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.autoClear = false
     this.renderer.setClearColor(0, 0)
-    // cheap phones start one step down; the frame probe takes it from there
-    if ((navigator.hardwareConcurrency ?? 8) <= 4) this.quality = 1
+    this.renderer.info.autoReset = false
+    this.photos = new Photographer(this.renderer, this.shared, this.solid, this.hull)
+    this.soft = new Soft(this.smoke.group)
     this.debris = new Debris(this.shared, (x, z) => this.terrain.groundAt(x, z))
     this.coins = new Coins(this.shared, (x, z) => this.terrain.groundAt(x, z))
-    this.board = new Board(this.tileGeo, { solid: this.solid, hull: this.hull }, () => this.inks, (i, on) => this.terrain.setTile(i, on))
-    this.held = new TileMesh(this.tileGeo, this.solid, this.hull, 8)
-    this.tray = new TileMesh(this.tileGeo, this.solid, this.hull, 24)
+    this.board = new Board(this.tileGeo, this.tileMat, () => this.inks, (i, on) => this.terrain.setTile(i, on))
+    this.held = new TileMesh(this.tileGeo, this.tileMat, 8)
+    this.tray = new TileMesh(this.tileGeo, this.tileMat, 24)
     this.finds = new Finds(this.solid, this.hull, this.terrain)
-    this.scene.add(this.floor.group, this.terrain.group, this.finds.group, this.board.mesh.group, this.bombs.group, this.held.group, this.debris.group, this.smoke.group, this.sparks.mesh, this.flat.group, this.coins.mesh)
+    this.scene.add(this.floor.group, this.terrain.group, this.finds.group, this.board.mesh.group, this.bombs.group, this.held.group, this.debris.group, this.soft.quad, this.sparks.mesh, this.flat.group, this.coins.mesh)
+    this.movers = [this.terrain, this.board, this.bombs, this.debris, this.smoke, this.sparks, this.coins]
     this.strip.renderOrder = -1
     this.trayScene.add(this.strip, this.tray.group)
     canvas.addEventListener('webglcontextlost', this.onlost)
@@ -106,17 +120,17 @@ export class Stage {
 
   /** Run `fn` after `delay` seconds of game time (hit-stop and slow motion stretch it). */
   at(delay: number, fn: () => void): void {
-    this.queue.push({ t: this.time + delay, fn })
+    this.clock.at(delay, fn)
     this.wake()
   }
 
   /** Hit-stop: the world holds its breath for `ms` of real time. */
   hold(ms: number): void {
-    if (!this.reduced) this.freeze = Math.max(this.freeze, ms / 1000)
+    if (!this.reduced) this.clock.hold(ms)
   }
 
   slow(scale: number, seconds: number): void {
-    if (!this.reduced) this.slowed = { scale, left: seconds }
+    if (!this.reduced) this.clock.slow(scale, seconds)
   }
 
   /** Light thrown on the ground by a blast, fading over `life`. */
@@ -129,59 +143,49 @@ export class Stage {
   wake(): void {
     if (!this.raf && !this.manual) {
       this.last = 0
+      this.pace.rest()
       this.raf = requestAnimationFrame(this.tick)
     }
   }
 
   private tick = (now: number) => {
     this.raf = 0
-    const gap = this.last ? now - this.last : 16.7
+    if (!this.pace.take(now)) {
+      this.raf = requestAnimationFrame(this.tick)
+      return
+    }
+    const gap = this.last ? now - this.last : FRAME
     this.last = now
     const started = performance.now()
     const alive = this.update(Math.min(gap, 50) / 1000)
     this.draw()
+    const cost = performance.now() - started
     frames.drawn++
-    if (frames.cost.length < 4000) frames.cost.push(performance.now() - started)
-    if (alive) {
-      this.measure(gap)
-      this.raf = requestAnimationFrame(this.tick)
-    }
+    if (frames.cost.length < 4000) frames.cost.push(cost)
+    this.onframe?.(gap, cost)
+    if (!alive) return
+    if (!this.pinned && this.governor.frame(gap, this.pace.allowed)) this.useLevel()
+    this.raf = requestAnimationFrame(this.tick)
   }
 
-  /** Drops detail when the last second of motion ran slow. */
-  private measure(gap: number): void {
-    if (gap > 250) return
-    this.probe.n++
-    this.probe.sum += gap
-    if (this.probe.n < 40) return
-    const mean = this.probe.sum / this.probe.n
-    this.probe = { n: 0, sum: 0 }
-    if (mean > 21 && this.quality > 0) {
-      this.quality--
-      this.debris.outlines = this.quality > 0
-      this.setPixels()
-    }
+  private useLevel(): void {
+    const before = this.detail
+    this.detail = LADDER[this.governor.level]
+    this.debris.outlines = this.detail.chunkLines
+    // resizing wipes the canvas: it waits for the next draw
+    if (before.scale !== this.detail.scale || before.soft !== this.detail.soft) this.pixelsStale = true
+  }
+
+  /** Fixes the level by hand (tests, screenshots). */
+  setLevel(level: number): void {
+    this.pinned = true
+    this.governor.level = level
+    this.useLevel()
   }
 
   private update(real: number): boolean {
-    let dt = real
-    if (this.freeze > 0) {
-      this.freeze -= real
-      dt = 0
-    } else if (this.slowed.left > 0) {
-      this.slowed.left -= real
-      dt *= this.slowed.scale
-    }
-    this.time += dt
-    let alive = this.freeze > 0
-    // due callbacks in order; they may add more
-    for (;;) {
-      let next = -1
-      for (let k = 0; k < this.queue.length; k++) if (this.queue[k].t <= this.time && (next < 0 || this.queue[k].t < this.queue[next].t)) next = k
-      if (next < 0) break
-      this.queue.splice(next, 1)[0].fn()
-    }
-    alive = this.queue.length > 0 || alive
+    const dt = this.clock.step(real)
+    let alive = this.clock.busy
     const l = this.light
     if (l.t < l.life) {
       l.t += dt
@@ -190,7 +194,7 @@ export class Stage {
       this.shared.uBlast.value.w = k >= 1 ? 0 : l.peak * (k < 0.25 ? 1 : k < 0.5 ? 0.72 : k < 0.75 ? 0.42 : 0.2)
       alive = true
     }
-    alive = this.rig.step(this.slowed.left > 0 ? real * 0.6 : real) || alive
+    alive = this.rig.step(this.clock.slowing ? real * 0.6 : real) || alive
     const tall = this.shared.uTall
     const to = this.rig.orbiting ? 1.6 : 1
     if (Math.abs(to - tall.value) > 0.002) {
@@ -206,48 +210,85 @@ export class Stage {
       u.set(u.x + (pit.x - u.x) * k, u.y + (pit.z - u.y) * k, u.z + (pit.hx - u.z) * k, u.w + (pit.hz - u.w) * k)
       alive = true
     }
-    this.terrain.reveal(this.rig.reachOnGround() + 3)
+    this.terrain.reveal(this.rig.see(this.view))
     this.shared.uFall.value = 1 - (tall.value - 1) * 1.1
     this.rig.lens(this.purse.x, this.purse.y, this.coins.target)
     this.shared.uLine.value = Math.min(0.045, this.rig.upp * 1.5)
-    for (const s of [this.terrain, this.board, this.bombs, this.debris, this.smoke, this.sparks, this.coins]) alive = s.step(dt) || alive
+    for (const s of this.movers) alive = s.step(dt) || alive
     alive = this.flat.step(dt, this.rig.cam.quaternion) || alive
     alive = this.post.step(dt, real) || alive
     alive = this.onstep(real) || alive
     return alive
   }
 
+  private get smoothing(): Smoothing {
+    return this.sharp >= 1.75 ? 'none' : this.detail.extras ? 'multi' : 'fast'
+  }
+
+  private world = () => {
+    this.renderer.render(this.scene, this.rig.cam)
+    // where edges are smoothed the tray must go through the same pass
+    if (this.smoothing !== 'none') this.drawTray()
+  }
+
   private draw(): void {
     if (this.lost) return
     const r = this.renderer
+    if (this.pixelsStale) this.setPixels()
+    r.info.reset()
+    this.soft.paint(r, this.rig.cam, this.smoke.showing)
     r.setRenderTarget(null)
     r.clear()
-    this.post.draw(r, () => r.render(this.scene, this.rig.cam), this.quality === 2)
-    if (!this.rig.orbiting) {
-      r.clearDepth()
-      const s = this.shared
-      const keep = [s.uLine.value, s.uDim.value, s.uBlast.value.w]
-      s.uCast.value = s.uDim.value = s.uBlast.value.w = 0
-      s.uLine.value = 1.3
-      r.render(this.trayScene, this.trayCam)
-      s.uCast.value = 1
-      ;[s.uLine.value, s.uDim.value, s.uBlast.value.w] = keep
-    }
+    this.post.draw(r, this.world, this.smoothing, this.detail.extras)
+    if (this.smoothing === 'none') this.drawTray()
     this.post.drawFlash(r)
   }
 
-  /** Build every shader up front, so the first blast does not hitch. */
-  warm(): void {
-    for (const kind of ['ring', 'star', 'glow'] as const) this.flat.spawn(kind, 0, 0, 0, 0.01, 0, '#ffffff', '#ffffff')
-    this.renderer.compile(this.scene, this.rig.cam)
-    this.flat.clear()
+  private drawTray(): void {
+    if (this.rig.orbiting) return
+    const r = this.renderer
+    const s = this.shared
+    const line = s.uLine.value
+    const dim = s.uDim.value
+    const blast = s.uBlast.value.w
+    r.clearDepth()
+    s.uCast.value = s.uDim.value = s.uBlast.value.w = 0
+    r.render(this.trayScene, this.trayCam)
+    s.uCast.value = 1
+    s.uLine.value = line
+    s.uDim.value = dim
+    s.uBlast.value.w = blast
+  }
+
+  /** One step by hand, drawn or not. */
+  play(real: number, show = true): void {
+    this.update(real)
+    if (show) this.draw()
+  }
+
+  /** Call once the canvas has its size and is still hidden. */
+  rehearse(): void {
+    if (this.lost) return
+    const ms = rehearse(this)
+    if (!this.pinned) {
+      this.governor.level = startLevel(ms)
+      this.useLevel()
+    }
+    this.wake()
+  }
+
+  /** Nothing loose in the air, no light left. */
+  settle(): void {
+    this.light.t = this.light.life
+    this.shared.uBlast.value.w = 0
+    for (const p of [this.debris, this.smoke, this.sparks, this.coins, this.flat, this.post]) p.clear()
   }
 
   // ---- size and theme ----
 
   resize(frame: Frame): void {
     this.frame = frame
-    this.setPixels()
+    this.pixelsStale = true
     this.rig.resize(frame)
     const c = this.trayCam
     // one unit = one CSS px, seen from the same angle as the world
@@ -265,9 +306,26 @@ export class Stage {
     this.wake()
   }
 
+  /** Pixels per CSS px at full resolution. */
+  get sharp(): number {
+    return Math.min(window.devicePixelRatio || 1, 2)
+  }
+
   private setPixels(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1.25, 1.5, 2][this.quality]))
+    this.pixelsStale = false
+    const ratio = this.sharp * this.detail.scale
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(this.frame.w, this.frame.h, false)
+    this.soft.resize(this.frame.w * ratio * this.detail.soft, this.frame.h * ratio * this.detail.soft)
+  }
+
+  get context(): WebGLRenderingContext | WebGL2RenderingContext {
+    return this.renderer.getContext()
+  }
+
+  /** What the last frame asked of the GPU. */
+  get load(): { calls: number; triangles: number } {
+    return this.renderer.info.render
   }
 
   /** Canvas px → a point on the tray camera's plane. */
@@ -297,67 +355,20 @@ export class Stage {
     this.wake()
   }
 
-  /** A bomb drawn alone, for buttons and cards. */
-  portrait(id: BombId, lv: Lv, px = 160): string {
-    const c = document.createElement('canvas')
-    c.width = c.height = px
-    c.getContext('2d')!.putImageData(this.pixels(id, lv, px), 0, 0)
-    return c.toDataURL()
-  }
-
-  /** The same picture seen from `yaw`, for the turntable of Sổ mỏ. */
+  /** A bomb alone on a clear background, seen from `yaw`. */
   pixels(id: BombId, lv: Lv, px: number, yaw = id === 'khoan' ? -0.9 : 0.25): ImageData {
-    return this.photo(bombGeometry(id, lv), px, yaw)
-  }
-
-  /** Any object alone on a clear background. */
-  photo(geo: THREE.BufferGeometry, px: number, yaw = 0.3): ImageData {
-    const rt = new THREE.WebGLRenderTarget(px, px, { samples: 4 })
-    const scene = new THREE.Scene()
-    const g = new THREE.Group()
-    g.add(new THREE.Mesh(geo, this.solid), new THREE.Mesh(geo, this.hull))
-    g.rotation.y = yaw
-    scene.add(g)
-    geo.computeBoundingBox()
-    const b = geo.boundingBox!
-    // wide enough for any angle
-    const wide = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z))
-    const r = Math.max((b.max.y - b.min.y) * 0.6, wide * 1.04)
-    const cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, 20)
-    const y = (b.max.y + b.min.y) / 2
-    cam.position.set(0, y + 3.2, 5)
-    cam.lookAt(0, y, 0)
-    const s = this.shared
-    const keep = [s.uLine.value, s.uDim.value, s.uBlast.value.w]
-    s.uCast.value = s.uDim.value = s.uBlast.value.w = 0
-    s.uLine.value = 0.022
-    this.renderer.setRenderTarget(rt)
-    this.renderer.clear()
-    this.renderer.render(scene, cam)
-    const buf = new Uint8Array(px * px * 4)
-    this.renderer.readRenderTargetPixels(rt, 0, 0, px, px, buf)
-    this.renderer.setRenderTarget(null)
-    s.uCast.value = 1
-    ;[s.uLine.value, s.uDim.value, s.uBlast.value.w] = keep
-    rt.dispose()
-    const img = new ImageData(px, px)
-    for (let row = 0; row < px; row++) img.data.set(buf.subarray((px - 1 - row) * px * 4, (px - row) * px * 4), row * px * 4)
-    return img
+    return this.photos.shoot(bombGeometry(id, lv), px, yaw)
   }
 
   /** Puts everything loose away (new run). */
   reset(): void {
-    this.queue = []
-    this.freeze = 0
-    this.slowed.left = 0
+    this.clock.reset()
     this.shared.uDim.value = 0
-    this.shared.uBlast.value.w = 0
-    this.light.t = this.light.life
     this.debris.well = null
     this.rig.cinema(null)
     this.finds.cool()
     this.bombs.clear()
-    for (const p of [this.debris, this.smoke, this.sparks, this.coins, this.flat]) p.clear()
+    this.settle()
   }
 
   // ---- tests and screenshots ----
@@ -387,6 +398,8 @@ export class Stage {
     this.bombs.dispose()
     this.flat.dispose()
     this.post.dispose()
+    this.soft.dispose()
+    this.photos.dispose()
     this.board.mesh.dispose()
     this.held.dispose()
     this.tray.dispose()

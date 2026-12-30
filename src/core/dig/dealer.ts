@@ -129,7 +129,32 @@ function finish(state: DealState, ids: string[]): TrayPiece[] {
   return ordered.map((id, i) => ({ id, ink: inks[i] }))
 }
 
-export function deal(state: DealState, ctx: DealContext): TrayPiece[] {
+/** The same board cut down to the free cells: the search scans dozens of cells instead of the whole 40×40 world. */
+function crop(ctx: DealContext): DealContext {
+  const { occ, w, lines } = ctx
+  let x0 = w, x1 = -1, y0 = Infinity, y1 = -1
+  for (let i = 0; i < occ.length; i++) {
+    // cells of a run may be full now and free again after a clear
+    if (occ[i] && !lines.through[i].length) continue
+    const x = i % w
+    const y = (i - x) / w
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+  }
+  if (x1 < 0) return ctx
+  const cw = x1 - x0 + 1
+  const small = new Uint8Array(cw * (y1 - y0 + 1))
+  const through: number[][] = []
+  for (let k = 0; k < small.length; k++) {
+    const i = (Math.floor(k / cw) + y0) * w + (k % cw) + x0
+    small[k] = occ[i]
+    through.push(lines.through[i])
+  }
+  const runs = lines.runs.map((r) => r.map((i) => (Math.floor(i / w) - y0) * cw + (i % w) - x0))
+  return { ...ctx, occ: small, w: cw, lines: { runs, through } }
+}
+
+export function deal(state: DealState, full: DealContext): TrayPiece[] {
+  const ctx = crop(full)
   const t = temper(ctx, next(state.rng))
   const fits = new Set(SHAPES.filter((s) => fitsAnywhere(ctx.occ, ctx.w, s.cells)).map((s) => s.id))
 

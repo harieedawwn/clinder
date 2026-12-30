@@ -11,3 +11,11 @@
 }
 [data-glass='lens'] .glass { backdrop-filter: var(--lens, blur(28px) saturate(1.4)); /* slop-ok: user asked for glass on floating layers */ }
 
+/* Phones: a smaller blur, and none while something moves (lib/glass.ts sets data-moving) — blurring every frame is what stutters. */
+@media (pointer: coarse) {
+  [data-glass='blur'] .glass {
+    -webkit-backdrop-filter: blur(16px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+    backdrop-filter: blur(16px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+  }
+  [data-glass='blur'][data-moving] .glass { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; } /* slop-ok: turns glass off */
+}

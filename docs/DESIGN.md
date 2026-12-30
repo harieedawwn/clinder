@@ -16,7 +16,7 @@ one thing stands out per screen; beauty from light, depth and motion, not decora
 - Background: silk picture `public/bg/{light,dark}.webp` (≤ 60 KB, `scripts/look/backgrounds.py`), fixed layer in
   `styles/backdrop.css`, tinted by `--bg`. App only; exported HTML stays flat.
 - Glass (`class="glass"`, `lib/glass.ts`): floating layers only (sheets, menus, toolbars), never behind question text, max 2.
-  Tiers solid → blur → lens (rim refraction, `lib/lens.ts`); reduced transparency or a slow first frame drops a tier.
+  Tiers solid → blur (28px, 16px on phones, solid tint while moving) → lens (rim refraction, `lib/lens.ts`); reduced transparency or a slow first frame drops a tier.
 - Radius: card 20, control 14, chip 12, sheet 28. Elevation `--lift` (cards) and `--float` (sheets).
 - Controls sit on `--well`; selected = tint + ring or filled accent, never colour alone.
 

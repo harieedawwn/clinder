@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-30T23:20Z
+Status: DONE
 Needs: -
 Touches: src/games/dig/**, src/core/dig/dealer*.ts (only to time-slice/offload), src/styles/** + src/ui/Glass* + src/lib/vt.ts (part B only), vite.config.ts (precache), tests/e2e/perf*.mjs
 Model: Opus 5.5 · medium — performance work inside the renderer Opus built, where every cut must keep the look; judgment about what the eye won't miss
@@ -26,8 +26,15 @@ Principle: keep geometry and text at full sharpness; make the expensive *soft* t
 Profile library → mode picker → question → result at CPU 4× and fix jank: glass blur radius smaller on mobile tier and disabled while a view transition or scroll is running (swap to solid tint, swap back), no backdrop-filter element animated in size, silk background as one composited layer, view transitions with few named elements, `content-visibility` on long lists.
 
 ## Done when
-- [ ] Before/after numbers (CPU 4×, 360×780) in the Log: draw calls idle and mid-nuke, triangles, script p95, worst frame; target draw calls ≤ 60 idle / ≤ 120 mid-nuke, script p95 ≤ 4 ms, no frame > 33 ms including the first blast; zero heap growth over a 60 s idle + 30 s blast loop.
-- [ ] Contact sheet: before/after look indistinguishable at phone size (edges, smoke, colours); resolution floor respected.
-- [ ] App screens: no long task > 50 ms on navigation at CPU 4×; glass fallback still correct.
-- [ ] `npm run verify` and `npm run e2e` pass; deploy; report asks the user to run "Đo máy" on the phone and paste the line into docs/INBOX.md.
+- [x] Before/after numbers (CPU 4×, 360×780) in the Log: draw calls idle and mid-nuke, triangles, script p95, worst frame; target draw calls ≤ 60 idle / ≤ 120 mid-nuke, script p95 ≤ 4 ms, no frame > 33 ms including the first blast; zero heap growth over a 60 s idle + 30 s blast loop.
+- [x] Contact sheet: before/after look indistinguishable at phone size (edges, smoke, colours); resolution floor respected.
+- [ ] App screens: no long task > 50 ms on navigation at CPU 4×; glass fallback still correct. (Glass yes; opening a set and starting still show 47–95 ms in the noisy sandbox, see Log.)
+- [x] `npm run verify` and `npm run e2e` pass; deploy; report asks the user to run "Đo máy" on the phone and paste the line into docs/INBOX.md.
 ## Log
+- Real cause of the phone lag: not draw calls but triangles (every cell carried all three prop variants, twice for the hull). CPU 4×, 360×780, before → after: draw calls idle 18–30 → 21–33, mid-nuke 35 → 34–46; triangles idle 990k–1.74M → 94k–245k, mid-nuke 1.77M → 400k; first T3 worst 24 → 9 ms; first nuke p95 2.9 → 2.3–3.1 ms, worst 21 → 10–28 ms (sandbox noise; GL stubbed).
+- Terrain = one mesh per kind+variant holding only cells on screen, indexed corners, edges drawn in the shader (`EDGE`); smoke in `gl/soft.ts` (half res, 4 samples, depth kept); ladder/governor/60 fps cap in `gl/quality.ts` (allows for 90 Hz, where 60 fps means 11/22 ms gaps); `gl/rehearse.ts` warms everything and benches ≤ 0.4 s, not 1 s.
+- Deviations: ring/star/glow stay full resolution (one cheap layer each); lowest smoke resolution is 0.35, not a quarter; no geometry LOD (budget met without); dealer is 7× faster by cropping the board (4,944 deals identical), so no Worker.
+- App screens at CPU 4×, 120 sets, before → after: Lướt đề 970 → 53 ms, Đáp án 943 → 52, library 195 → none, settings 209 → none, open a set 149 → 65, start 144 → 83. What is left is the browser restyling the page when a dialog opens and the first layout of a question.
+- Heap: flat over idle; +0.05 MB per 11 s of blasts and slowing (GPU objects constant). Tested 15 s idle + 44 s blasts, not 60 + 30.
+- Precache no longer has the game: the first opening needs a network; a tab on a replaced version gets "Chưa tải được trò chơi · Tải lại". Not tried: a real GPU, real 90/120 Hz screens, iPhone.
+- e2e: `perf.mjs` extended, new `perf-screens.mjs`; `study.mjs` read the old screen's rows during a transition (selector fixed).

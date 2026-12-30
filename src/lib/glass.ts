@@ -25,6 +25,15 @@ export function startGlass(): () => void {
   return () => query.removeEventListener('change', set)
 }
 
+let still = 0
+/** Something moves for about `ms`: phones show the solid tint until it stops. Call again to extend. */
+export function moving(ms = 160): void {
+  const root = document.documentElement
+  root.dataset.moving = ''
+  clearTimeout(still)
+  still = window.setTimeout(() => delete root.dataset.moving, ms)
+}
+
 let probed = false
 /** Watches the first glass surface open; a slow device drops one tier at a time, down to solid. */
 export function probe(): void {

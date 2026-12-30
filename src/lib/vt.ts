@@ -1,5 +1,6 @@
 // View Transitions helper (docs/DESIGN.md "Layout v2" Transitions). Falls back to running the update directly.
 import { tick } from 'svelte'
+import { moving } from './glass'
 import { settings } from '../state/settings.svelte'
 
 type Doc = Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void>; ready: Promise<void> } }
@@ -10,6 +11,7 @@ export function transition(update: () => void | Promise<void>, kind?: string): P
   const reduce = settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!doc.startViewTransition || reduce) return Promise.resolve(update())
   if (kind) document.documentElement.dataset.vt = kind
+  moving(600)
   const vt = doc.startViewTransition(update)
   // A transition replaced by a newer one (fast taps, hash changes) rejects both promises; the update itself still ran.
   vt.ready.catch(() => {})

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Bottom sheet on phones, centered dialog ≥ 600px. Native <dialog> gives focus trap + top layer.
   import type { Snippet } from 'svelte'
-  import { lens, probe } from '../lib/glass'
+  import { lens, moving, probe } from '../lib/glass'
   import { play } from '../lib/sound'
   import Button from './Button.svelte'
 
@@ -20,6 +20,7 @@
   $effect(() => {
     if (open && !dialog.open) {
       clearTimeout(closeTimer)
+      moving(420)
       dialog.showModal()
       probe()
       dialog.dataset.sheetOpen = ''
@@ -28,6 +29,7 @@
       if (morphed) shown = true
       else requestAnimationFrame(() => requestAnimationFrame(() => (shown = true)))
     } else if (!open && dialog.open) {
+      moving(420)
       shown = false
       play('close')
       const ms = parseFloat(getComputedStyle(panel).transitionDuration) * 1000 || 0
@@ -61,7 +63,9 @@
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
   function move(e: PointerEvent) {
-    if (dragging) dragY = Math.max(0, e.clientY - startY)
+    if (!dragging) return
+    moving()
+    dragY = Math.max(0, e.clientY - startY)
   }
   function up() {
     if (!dragging) return
@@ -89,7 +93,7 @@
       <h2>{title}</h2>
       <Button variant="icon" icon="close" label="Đóng" sound={false} onclick={() => (open = false)} />
     </header>
-    <div class="body">{@render children()}</div>
+    <div class="body" onscroll={() => moving()}>{@render children()}</div>
   </div>
 </dialog>
 

@@ -31,7 +31,13 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,webp,md,txt,json,webmanifest}'],
-        globIgnores: ['**/node_modules/**'],
+        // the game (3D engine, sounds) is only for those who open it: kept from its first use on, see runtimeCaching
+        globIgnores: ['**/node_modules/**', '**/DigRun-*'],
+        runtimeCaching: [{
+          urlPattern: /\/clinder\/(assets\/DigRun-[^/]+|sfx\/[^/]+\.mp3)$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'xep-khoi', expiration: { maxEntries: 24 }, cacheableResponse: { statuses: [200] } },
+        }],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/player\.html$/],
       },

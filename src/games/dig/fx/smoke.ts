@@ -1,8 +1,10 @@
 // Cel smoke and fire: round puffs, hard colour steps from white-hot to ash, one outline around the whole cloud, and holes
-// that eat them away at the end. Opaque on purpose: no blending, so big clouds stay cheap on phones.
+// that eat them away at the end. Opaque on purpose: no blending, so big clouds stay cheap on phones (and gl/soft.ts paints
+// them at a lower resolution).
 import * as THREE from 'three'
-import { rgb } from '../gl/geo'
+import { rgb, weld } from '../gl/geo'
 import type { Shared } from '../gl/toon'
+import { prune } from './debris'
 
 /** Six steps each: hottest → embers → dark smoke → pale smoke. */
 export const PALETTES = {
@@ -47,9 +49,9 @@ uniform vec3 uSun, uShade;
 uniform vec3 uRamp[${NAMES.length * 6}];
 uniform float uGain;
 ${HOLES}
-vec3 ramp(int k) { vec3 c = uRamp[0]; for (int i = 0; i < ${NAMES.length * 6}; i++) if (i == k) c = uRamp[i]; return c; }
+vec3 ramp(int k) { return uRamp[k]; }
 void main() {
-  if (holes(vL, vB.z) < vB.y) discard;
+  if (vB.y > 0. && holes(vL, vB.z) < vB.y) discard;
   vec3 n = normalize(vN);
   vec3 v = normalize(cameraPosition - vP);
   float face = max(dot(n, v), 0.);
@@ -76,10 +78,9 @@ varying vec4 vB;
 uniform vec3 uRamp[${NAMES.length * 6}];
 ${HOLES}
 void main() {
-  if (holes(vL, vB.z) < vB.y) discard;
+  if (vB.y > 0. && holes(vL, vB.z) < vB.y) discard;
   int base = int(vB.w + .5) * 6 + (vB.x > .45 ? 3 : 4);
-  vec3 c = uRamp[0];
-  for (int i = 0; i < ${NAMES.length * 6}; i++) if (i == base) c = uRamp[i];
+  vec3 c = uRamp[base];
   gl_FragColor = vec4(c * (vB.x > .45 ? vec3(.86, .7, .7) : vec3(.62, .56, .72)), 1.);
 }`
 
@@ -102,16 +103,18 @@ export interface PuffOpts {
 }
 interface Puff extends Required<Omit<PuffOpts, 'roll' | 'palette'>> { x: number; y: number; z: number; t: number; seed: number; p: number; roll?: PuffOpts['roll'] }
 
+const young = (p: Puff) => p.t < p.life
+
 export class Smoke {
   readonly group = new THREE.Group()
   private list: Puff[] = []
   private geo = new THREE.InstancedBufferGeometry()
   private a: THREE.InstancedBufferAttribute
   private b: THREE.InstancedBufferAttribute
-  private hull: THREE.Mesh
 
   constructor(shared: Shared, private cap = 170) {
-    const ball = new THREE.IcosahedronGeometry(1, 3)
+    const ball = weld(new THREE.IcosahedronGeometry(1, 3).deleteAttribute('uv').deleteAttribute('normal'))
+    this.geo.setIndex(ball.index)
     this.geo.setAttribute('position', ball.attributes.position)
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)
     this.b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)
@@ -120,9 +123,10 @@ export class Smoke {
     this.geo.instanceCount = 0
     const uniforms = { ...shared, uRamp: { value: NAMES.flatMap((n) => PALETTES[n].map((h) => new THREE.Vector3(...rgb(h)))) } }
     const solid = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG }))
-    this.hull = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG_HULL, defines: { HULL: 1 }, side: THREE.BackSide }))
-    for (const m of [solid, this.hull]) {
+    const hull = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG_HULL, defines: { HULL: 1 }, side: THREE.BackSide }))
+    for (const m of [solid, hull]) {
       m.frustumCulled = false
+      m.matrixAutoUpdate = false
       this.group.add(m)
     }
   }
@@ -133,7 +137,10 @@ export class Smoke {
   }
 
   step(dt: number): boolean {
-    const had = this.list.length > 0
+    if (!this.list.length) {
+      this.group.visible = false
+      return false
+    }
     let n = 0
     for (const p of this.list) {
       p.t += dt
@@ -164,16 +171,17 @@ export class Smoke {
       this.b.setXYZW(n, heat, k < 0.5 ? 0 : ((k - 0.5) / 0.5) ** 1.3 * 1.05, p.seed, p.p)
       n++
     }
-    this.list = this.list.filter((p) => p.t < p.life)
+    prune(this.list, young)
     this.geo.instanceCount = n
     this.group.visible = n > 0
     this.a.needsUpdate = true
     this.b.needsUpdate = true
-    return had
+    return true
   }
 
-  set outlines(on: boolean) {
-    this.hull.visible = on
+  /** Something to paint this frame. */
+  get showing(): boolean {
+    return this.group.visible
   }
 
   clear(): void {

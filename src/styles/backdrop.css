@@ -4,6 +4,7 @@ body { background: none; }
 body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg) url('/bg/light.webp') right top no-repeat;
   background-size: max(100vw, 720px) auto; background-blend-mode: multiply;
+  transform: translateZ(0); /* one layer of its own: never repainted while the page scrolls */
   opacity: 0.6; /* folds stay a whisper under text on narrow screens */
 }
 [data-theme='dem'] body::before { background-image: url('/bg/dark.webp'); background-blend-mode: screen; }

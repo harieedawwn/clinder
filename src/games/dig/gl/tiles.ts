@@ -2,7 +2,7 @@
 // share one geometry; tiles that are leaving (popped by a line) keep moving on their own while the cell is already free.
 import * as THREE from 'three'
 import { SIZE, type Shared } from './toon'
-import { box, build, part } from './geo'
+import { bottomless, box, build, part } from './geo'
 
 const TILE_H = 0.4
 const M = new THREE.Matrix4()
@@ -25,14 +25,17 @@ function resin(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g
 }
 
+/** A window of light lying on the cushion. */
+const pane = (w: number, d: number, x: number, z: number) => part(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, TILE_H + 0.053, z), [1.9, 1.9, 1.9], { glow: 1 })
+
 export function tileGeometry(): THREE.BufferGeometry {
   return build([
-    resin(part(box(0.93, TILE_H, 0.93, 0.15, 4).translate(0, TILE_H / 2, 0), '#ffffff')),
+    resin(part(bottomless(box(0.96, TILE_H, 0.96, 0.15, 2).translate(0, TILE_H / 2, 0)), '#ffffff')),
     // a soft cushion on top, a little lighter
-    part(box(0.6, 0.1, 0.6, 0.048, 3).translate(0, TILE_H - 0.005, 0), [1.1, 1.1, 1.1]),
+    part(bottomless(box(0.6, 0.1, 0.6, 0.048, 1).translate(0, TILE_H - 0.005, 0)), [1.1, 1.1, 1.1]),
     // the window it reflects, always in the same corner
-    part(box(0.2, 0.012, 0.07, 0.005, 2).rotateY(0).translate(-0.13, TILE_H + 0.047, -0.2), [1.9, 1.9, 1.9], { glow: 1 }),
-    part(box(0.07, 0.012, 0.07, 0.005, 2).translate(0.04, TILE_H + 0.047, -0.2), [1.9, 1.9, 1.9], { glow: 1 }),
+    pane(0.2, 0.07, -0.13, -0.2),
+    pane(0.07, 0.07, 0.04, -0.2),
   ])
 }
 
@@ -40,20 +43,16 @@ export function tileGeometry(): THREE.BufferGeometry {
 export class TileMesh {
   readonly group = new THREE.Group()
   private solid: THREE.InstancedMesh
-  private hull: THREE.InstancedMesh
   private n = 0
 
-  constructor(geo: THREE.BufferGeometry, solid: THREE.Material, hull: THREE.Material, private cap: number) {
+  constructor(geo: THREE.BufferGeometry, solid: THREE.Material, private cap: number) {
     this.solid = new THREE.InstancedMesh(geo, solid, cap)
-    this.hull = new THREE.InstancedMesh(geo, hull, cap)
     this.solid.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3)
-    this.hull.instanceColor = this.solid.instanceColor
-    this.hull.instanceMatrix = this.solid.instanceMatrix
-    for (const m of [this.solid, this.hull]) {
-      m.frustumCulled = false
-      m.count = 0
-      this.group.add(m)
-    }
+    this.solid.frustumCulled = false
+    this.solid.matrixAutoUpdate = false
+    this.solid.count = 0
+    this.group.visible = false
+    this.group.add(this.solid)
   }
 
   begin(): void {
@@ -64,29 +63,28 @@ export class TileMesh {
     if (this.n >= this.cap) return
     M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, 0, rz)), S.set(s, sy, s))
     this.solid.setMatrixAt(this.n, M)
-    ;(this.solid.instanceColor!.array as Float32Array).set(color as number[], this.n * 3)
+    const c = this.solid.instanceColor!.array
+    c[this.n * 3] = color[0]
+    c[this.n * 3 + 1] = color[1]
+    c[this.n * 3 + 2] = color[2]
     this.n++
   }
 
   end(): void {
-    this.solid.count = this.hull.count = this.n
+    this.solid.count = this.n
     this.group.visible = this.n > 0
     this.solid.instanceMatrix.needsUpdate = true
     this.solid.instanceColor!.needsUpdate = true
   }
 
-  set outlines(on: boolean) {
-    this.hull.visible = on
-  }
-
   dispose(): void {
     this.solid.dispose()
-    this.hull.dispose()
   }
 }
 
 interface Leaving { i: number; ink: number; t: number; delay: number; to: 'sink' | 'pull'; x: number; z: number; popped?: boolean }
 
+const HOT = [1.6, 1.6, 1.5]
 const outBack = (k: number) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2
 
 export class Board {
@@ -98,8 +96,8 @@ export class Board {
   /** A cleared tile reached the floor (sound). */
   onpop: (k: number) => void = () => {}
 
-  constructor(geo: THREE.BufferGeometry, shared: { solid: THREE.Material; hull: THREE.Material }, private colors: () => [number, number, number][], private standing: (i: number, on: boolean) => void) {
-    this.mesh = new TileMesh(geo, shared.solid, shared.hull, SIZE * SIZE + 80)
+  constructor(geo: THREE.BufferGeometry, solid: THREE.Material, private colors: () => [number, number, number][], private standing: (i: number, on: boolean) => void) {
+    this.mesh = new TileMesh(geo, solid, SIZE * SIZE + 80)
   }
 
   load(ink: readonly number[]): void {
@@ -158,7 +156,7 @@ export class Board {
     }
     for (const l of this.leaving) l.t += dt
     const n = this.leaving.length
-    this.leaving = this.leaving.filter((l) => l.t < l.delay + (l.to === 'sink' ? 0.42 : 0.6))
+    if (n) this.leaving = this.leaving.filter((l) => l.t < l.delay + (l.to === 'sink' ? 0.42 : 0.6))
     if (!moving && !this.leaving.length && !n && !this.dirty) return false
     this.dirty = false
     this.write()
@@ -206,7 +204,7 @@ export class Board {
       }
       k++
       const s = (1 + 0.12 * Math.sin(up * Math.PI)) * (1 - down ** 2.4)
-      m.add(cellX(l.i), 0.24 * outBack(up) * (1 - down * down * 2.4), cellZ(l.i), Math.max(0.02, s), hot ? [1.6, 1.6, 1.5] : base)
+      m.add(cellX(l.i), 0.24 * outBack(up) * (1 - down * down * 2.4), cellZ(l.i), Math.max(0.02, s), hot ? HOT : base)
     }
     m.end()
   }

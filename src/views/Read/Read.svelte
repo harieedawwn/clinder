@@ -5,6 +5,7 @@
   import { parse } from '../../core/parse'
   import type { Item, QuizSet } from '../../core/types'
   import Rich from '../../render/Rich.svelte'
+  import { drip } from '../../lib/drip.svelte'
   import { getSet } from '../../state/library.svelte'
   import { loadProgress } from '../../state/progress.svelte'
   import { go } from '../../state/router.svelte'
@@ -31,6 +32,8 @@
       const set = parse(rec.source).set
       const p = await loadProgress(id)
       wrong = new Set(set.items.filter((it) => (p.results[it.id] ?? 1) < 1 || p.mastery[it.id] === 'again').map((it) => it.id))
+      // a jump needs everything above its target in place
+      if (section !== undefined) rows.all()
       quiz = set
       await tick()
       if (section !== undefined) document.getElementById(`sec-${section}`)?.scrollIntoView({ block: 'start' })
@@ -57,6 +60,17 @@
       out[at + 1].items.push({ it, n: num })
     }
     return out.filter((g) => g.items.length || (g.title && !filtering))
+  })
+
+  const rows = drip(() => groups.reduce((n, g) => n + g.items.length, 0), 6, 4)
+  /** The part of `groups` drawn so far. */
+  const shown = $derived.by(() => {
+    let left = rows.count
+    return groups.map((g) => {
+      const items = g.items.slice(0, Math.max(0, left))
+      left -= g.items.length
+      return { ...g, items }
+    })
   })
 
   const hasAnswer = (it: Item) => keyRows(it, true).some((r) => r.good) || it.kind === 'cloze' || !!it.explain
@@ -86,7 +100,7 @@
     {#if !groups.some((g) => g.items.length)}
       <p class="none">{onlyWrong && !wrong.size ? 'Chưa có câu nào làm sai.' : 'Không có câu nào khớp.'}</p>
     {/if}
-    {#each groups as g (g.index)}
+    {#each shown as g (g.index)}
       <section id="sec-{g.index}">
         {#if g.title}<h2 class="sec"><span>{g.title}</span></h2>{/if}
         {#each g.items as { it, n } (it.id)}
@@ -94,11 +108,11 @@
             <div class="note"><Rich src={it.prompt} /></div>
           {:else}
             {@const open = isOpen(it.id)}
-            {@const rows = keyRows(it, open)}
+            {@const lines = keyRows(it, open)}
             <div class="q">
               <p class="prompt"><span class="n num">{n}.</span> <Rich src={keyPrompt(it, open)} /></p>
-              {#if rows.length}
-                <KeyRows kind={it.kind} {rows} />
+              {#if lines.length}
+                <KeyRows kind={it.kind} rows={lines} />
               {/if}
               {#if open && it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
               {#if hasAnswer(it)}
@@ -132,7 +146,8 @@
     background: var(--surface); border: 1px solid var(--line); border-bottom-color: var(--surface); border-radius: var(--r-chip) var(--r-chip) 0 0;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
-  .note, .q { min-width: 0; overflow-wrap: anywhere; }
+  .note, .q { min-width: 0; overflow-wrap: anywhere; content-visibility: auto; contain-intrinsic-size: auto 260px; }
+  @media print { .note, .q { content-visibility: visible; } }
   .q { padding: 14px 16px; background: var(--surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hair); border-radius: var(--r-card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .prompt { display: flex; gap: 8px; font-weight: 600; }
   .prompt > :global(*:last-child) { min-width: 0; }

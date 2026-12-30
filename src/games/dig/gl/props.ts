@@ -11,14 +11,14 @@ export type Variant = 1 | 2 | 3
 function cushion(x: number, z: number, tones: string[], s = 1): THREE.BufferGeometry[] {
   return [0, 1, 2].map((k) => {
     const r = [0.16, 0.12, 0.09][k] * s
-    return part(ball(r, 2).scale(1, 0.72, 1).translate(x + [0, 0.14, -0.1][k] * s, r * 0.28, z + [0, 0.05, 0.11][k] * s), tones[k])
+    return part(ball(r, 1).scale(1, 0.72, 1).translate(x + [0, 0.14, -0.1][k] * s, r * 0.28, z + [0, 0.05, 0.11][k] * s), tones[k])
   })
 }
 
 function mushroom(x: number, z: number, h: number, r: number, cap: string, dot: string, glow = 0): THREE.BufferGeometry[] {
   const out = [
     part(tube(r * 0.36, r * 0.46, h, 10).translate(x, h / 2, z), '#fff0dc'),
-    part(ball(r, 2).scale(1, 0.68, 1).translate(x, h + r * 0.14, z), cap, { gloss: 0.6, glow }),
+    part(ball(r, 1).scale(1, 0.68, 1).translate(x, h + r * 0.14, z), cap, { gloss: 0.6, glow }),
   ]
   for (const [dx, dz] of [[-0.35, -0.3], [0.45, 0.1], [-0.05, 0.5]]) out.push(part(ball(r * 0.2, 1).translate(x + dx * r, h + r * 0.74, z + dz * r), dot, { glow }))
   return out
@@ -53,7 +53,7 @@ function desert(v: Variant): THREE.BufferGeometry[] {
     // old bones
     const out = [part(tube(0.028, 0.028, 0.36, 8).rotateZ(Math.PI / 2).rotateY(0.6).translate(0.04, 0.035, 0.14), '#fff0d2')]
     for (const [x, z] of [[0.2, 0.02], [0.18, 0.08], [-0.12, 0.2], [-0.1, 0.27]]) out.push(part(ball(0.045, 1).translate(x, 0.04, z), '#fff0d2'))
-    out.push(part(ball(0.1, 2).scale(1, 0.75, 0.9).translate(-0.17, 0.05, -0.17), '#ffe6bd'))
+    out.push(part(ball(0.1, 1).scale(1, 0.75, 0.9).translate(-0.17, 0.05, -0.17), '#ffe6bd'))
     return out
   }
   // ripples the wind left

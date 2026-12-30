@@ -108,6 +108,16 @@ vec3 toon(vec3 base, vec3 n, vec3 p, vec3 v, vec2 mat) {
 }
 `
 
+/** An outline drawn inside the shape, where the surface turns away from the eye: no second mesh to push through the phone. */
+export const EDGE = /* glsl */ `
+float edgeLine(vec3 h, vec3 v) {
+  float d = dot(h, v);
+  float t = mix(.24, .45, smoothstep(0., .4, h.y));
+  float w = clamp(fwidth(d) * .7, .004, .12);
+  return 1. - smoothstep(t - w, t + w, d);
+}
+`
+
 /** Any solid object: vertex colours × instance colour. `mat` = (gloss, glow). */
 const VERT = /* glsl */ `
 attribute vec3 color;
@@ -116,6 +126,9 @@ attribute vec2 aMat;
 uniform float uLine;
 varying vec3 vC, vN, vP;
 varying vec2 vMat;
+#ifdef EDGES
+varying vec3 vH;
+#endif
 void main() {
   vec3 p = position;
   vec3 n = normal;
@@ -131,6 +144,9 @@ void main() {
 #ifdef HULL
   w.xyz += normalize(mat3(m) * aHull) * uLine * (1. - aMat.y);
 #endif
+#ifdef EDGES
+  vH = mat3(m) * aHull;
+#endif
   vN = mat3(m) * n;
   vP = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -141,9 +157,17 @@ varying vec3 vC, vN, vP;
 varying vec2 vMat;
 uniform vec3 uFlash;
 ${LIGHT}
+#ifdef EDGES
+varying vec3 vH;
+${EDGE}
+#endif
 void main() {
   vec3 v = normalize(cameraPosition - vP);
-  gl_FragColor = vec4(mix(toon(vC, normalize(vN), vP, v, vMat), vec3(1.), uFlash.x), 1.);
+  vec3 c = mix(toon(vC, normalize(vN), vP, v, vMat), vec3(1.), uFlash.x);
+#ifdef EDGES
+  c = mix(c, vC * vec3(.40, .33, .46) * uGain * (1. - .5 * uDim), edgeLine(normalize(vH), v) * (1. - vMat.y));
+#endif
+  gl_FragColor = vec4(c, 1.);
 }`
 
 const FRAG_HULL = /* glsl */ `
@@ -151,8 +175,9 @@ varying vec3 vC;
 uniform float uGain, uDim;
 void main() { gl_FragColor = vec4(vC * vec3(.40, .33, .46) * uGain * (1. - .5 * uDim), 1.); }`
 
-export function toonMaterial(shared: Shared): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { ...shared, uFlash: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG })
+/** `edges`: outlines inside the shape, for the things there are hundreds of. */
+export function toonMaterial(shared: Shared, edges = false): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ defines: edges ? { EDGES: 1 } : {}, uniforms: { ...shared, uFlash: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG })
 }
 
 export function hullMaterial(shared: Shared): THREE.ShaderMaterial {

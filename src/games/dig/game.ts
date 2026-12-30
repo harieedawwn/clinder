@@ -22,6 +22,7 @@ import { MARK } from './gl/floor'
 import { cellX, cellZ } from './gl/tiles'
 import { Stage } from './gl/stage'
 import { boxOf, Tray } from './tray'
+import { playTrial, trialRun } from './trial'
 
 export interface Hooks {
   /** The engine made a move; its events are about to be shown. */
@@ -43,8 +44,8 @@ export interface Hooks {
 }
 
 type Drag =
-  | { what: 'piece'; id: number; slot: number; t: number; from: THREE.Vector3; fromSize: number; pos: THREE.Vector3; at: { x: number; y: number } | null }
-  | { what: 'bomb'; id: number; index: number; type: BombId; view: BombView; pos: THREE.Vector3; at: number; dir: Dir; ox: number; oz: number; sx: number; sy: number; moved: boolean }
+  | { what: 'piece'; id: number; slot: number; t: number; from: THREE.Vector3; fromSize: number; pos: THREE.Vector3; at: { x: number; y: number } | null; seen: Map<number, ReturnType<typeof previewPlace>>; shown: unknown }
+  | { what: 'bomb'; id: number; index: number; type: BombId; view: BombView; pos: THREE.Vector3; at: number; dir: Dir; ox: number; oz: number; sx: number; sy: number; moved: boolean; shown: number }
   | { what: 'look'; id: number }
 
 const V = new THREE.Vector3()
@@ -58,6 +59,8 @@ export class Game {
   private drag: Drag | null = null
   private pointers = new Map<number, { x: number; y: number }>()
   private pinch = 0
+  /** The finger's latest position, used once a frame however often the screen reports it. */
+  private fresh: { mouse: boolean; x: number; y: number } | null = null
   private lastAt = { x: 0, z: 0 }
   /** The ground grew or slid: draw it again once the show is over. */
   private stale = false
@@ -68,7 +71,7 @@ export class Game {
     this.stage.onstep = (dt) => this.step(dt)
     this.stage.coins.onland = (v) => {
       cue('coin')
-      hooks.coin(v)
+      this.hooks.coin(v)
     }
     this.stage.board.onpop = (k) => cue('pop', k)
     canvas.addEventListener('pointerdown', this.down)
@@ -77,7 +80,6 @@ export class Game {
     window.addEventListener('pointerup', this.up)
     window.addEventListener('pointercancel', this.cancel)
     this.setRun(run)
-    this.stage.warm()
   }
 
   /** Loads a run as it stands (new or resumed). */
@@ -91,7 +93,6 @@ export class Game {
     this.stale = false
     s.setLook(run.biome)
     s.terrain.load(run.world, run.biome)
-    s.terrain.outlines = true
     s.board.load(run.world.ink)
     this.loadFinds()
     for (const b of run.armed) s.bombs.arm(b.at, b.type, levelOf(run, b.type), b.dir, aimed(run, b.type), run.world.ink[b.at] > 0)
@@ -167,6 +168,22 @@ export class Game {
     }
     next(0)
     this.stage.wake()
+  }
+
+  /** Plays the "Đo máy" script on a board of its own, then puts the player's run back untouched. */
+  trial(ids: string[]): Promise<void> {
+    const { run, hooks } = this
+    const quiet = () => {}
+    this.hooks = { acted: quiet, tapped: quiet, event: quiet, coin: quiet, settled: quiet, busy: quiet, carrying: quiet, preview: quiet }
+    const board = trialRun(ids)
+    this.setRun(board)
+    return new Promise((ok) => {
+      playTrial(this.stage, board, (events) => this.play(events), () => {
+        this.hooks = hooks
+        this.setRun(run)
+        ok()
+      })
+    })
   }
 
   private settle(): void {
@@ -316,6 +333,7 @@ export class Game {
   turn(dir: Dir): void {
     const d = this.drag
     if (d?.what !== 'bomb') return
+    this.catchUp()
     d.dir = dir
     d.ox = d.pos.x
     d.oz = d.pos.z
@@ -360,11 +378,12 @@ export class Game {
       const s = this.stage
       const c = this.tray.centre(slot)
       const from = s.rig.ground(c.x, c.y, 0)
-      this.drag = { what: 'piece', id: e.pointerId, slot, t: 0, from, fromSize: this.tray.size(slot) * s.rig.upp, pos: from.clone(), at: null }
+      this.drag = { what: 'piece', id: e.pointerId, slot, t: 0, from, fromSize: this.tray.size(slot) * s.rig.upp, pos: from.clone(), at: null, seen: new Map(), shown: null }
       this.tray.hidden = slot
       this.tray.touch()
       cue('pick')
       this.follow(e, p)
+      this.catchUp()
     } else if (slot < 0) this.drag = { what: 'look', id: e.pointerId }
     e.preventDefault()
     this.stage.wake()
@@ -378,10 +397,11 @@ export class Game {
     const p = this.point(e)
     const pos = this.stage.rig.ground(p.x, p.y, 0)
     this.pointers.set(e.pointerId, p)
-    this.drag = { what: 'bomb', id: e.pointerId, index, type, view, pos, at: -1, dir: 0, ox: pos.x, oz: pos.z, sx: p.x, sy: p.y, moved: false }
+    this.drag = { what: 'bomb', id: e.pointerId, index, type, view, pos, at: -1, dir: 0, ox: pos.x, oz: pos.z, sx: p.x, sy: p.y, moved: false, shown: -2 }
     cue('pick')
     this.hooks.carrying(index)
     this.follow(e, p)
+    this.catchUp()
   }
 
   private move = (e: PointerEvent) => {
@@ -402,11 +422,15 @@ export class Game {
   }
 
   private follow(e: PointerEvent, p: { x: number; y: number }): void {
+    this.fresh = { mouse: e.pointerType === 'mouse', x: p.x, y: p.y }
+  }
+
+  private catchUp(): void {
     const d = this.drag
-    if (!d || d.what === 'look') return
-    const s = this.stage
-    const lift = e.pointerType === 'mouse' ? 0 : LIFT
-    s.rig.ground(p.x, p.y - lift, 0, d.pos)
+    const f = this.fresh
+    this.fresh = null
+    if (!f || !d || d.what === 'look') return
+    this.stage.rig.ground(f.x, f.y - (f.mouse ? 0 : LIFT), 0, d.pos)
     if (d.what === 'piece') this.aimPiece(d)
     else this.aimBomb(d)
   }
@@ -425,13 +449,18 @@ export class Game {
       for (let x = Math.floor(fx); x <= Math.floor(fx) + 1; x++) {
         const far = Math.hypot(x - fx, y - fy)
         if (far >= dist) continue
-        const pre = previewPlace(this.run, d.slot, x, y)
+        // the board cannot change under a drag: each spot is worked out once
+        const key = y * 100 + x
+        let pre = d.seen.get(key)
+        if (pre === undefined) d.seen.set(key, (pre = previewPlace(this.run, d.slot, x, y)))
         if (!pre) continue
         dist = far
         best = { x, y }
         plan = pre
       }
     d.at = best
+    if (plan === d.shown) return
+    d.shown = plan
     this.stage.floor.ghost.value.fromArray(this.stage.inks[piece.ink - 1])
     this.stage.floor.mark(plan ? [[plan.runs.flat(), MARK.line], [plan.cells, MARK.ghost]] : [])
   }
@@ -449,6 +478,9 @@ export class Game {
     }
     d.view.turn(d.dir, needsDir)
     d.at = this.pitCell(d.pos)
+    const spot = d.at < 0 ? -1 : d.at * 4 + (needsDir ? d.dir : 0)
+    if (spot === d.shown) return
+    d.shown = spot
     const plan = d.at >= 0 ? previewBomb(this.run, d.index, d.at, d.dir) : null
     const tint = rgb(fxOf(d.type === 'nhanban' && this.run.lastBomb ? this.run.lastBomb.id : d.type).tint)
     this.stage.shared.uMarkCol.value.set(tint[0], tint[1], tint[2])
@@ -485,6 +517,7 @@ export class Game {
       this.stage.wake()
       return
     }
+    this.catchUp()
     const d = this.drag
     if (!d || d.id !== e.pointerId) return
     this.dropDrag()
@@ -549,6 +582,7 @@ export class Game {
 
   /** Tray and drag animation, in real time. */
   private step(dt: number): boolean {
+    this.catchUp()
     let moving = this.tray.step(dt)
     const d = this.drag
     if (d?.what === 'piece') {

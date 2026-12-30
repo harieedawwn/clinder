@@ -2,9 +2,11 @@
 // world, springs back, shakes on impact, and circles the finished crater.
 import * as THREE from 'three'
 import { FLOOR } from '../../../core/dig/terrain'
+import type { View } from './terrain'
 import { SIZE } from './toon'
 
 const FOV = 24
+const wobble = (t: number, a: number, b: number) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.3) * 0.4
 const TAN = Math.tan((FOV * Math.PI) / 360)
 const PITCH = 1.02
 const ORBIT_PITCH = 0.72
@@ -26,6 +28,7 @@ export class Rig {
   private look = { yaw: 0, pitch: 0, zoom: 1, held: false }
   private spin = 0
   private probe = new THREE.Vector3()
+  private way = new THREE.Vector3()
   private trauma = 0
   private shakeT = 0
   private box = { x0: -1, x1: 1, z0: -1, z1: 1 }
@@ -146,10 +149,9 @@ export class Rig {
     const s = this.trauma ** 2
     const t = this.shakeT
     if (s > 0) {
-      const wob = (a: number, b: number) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.3) * 0.4
-      c.rotateZ(wob(61, 97) * s * 0.02)
-      c.translateX(wob(73, 113) * s * d * 0.011)
-      c.translateY(wob(83, 127) * s * d * 0.011)
+      c.rotateZ(wobble(t, 61, 97) * s * 0.02)
+      c.translateX(wobble(t, 73, 113) * s * d * 0.011)
+      c.translateY(wobble(t, 83, 127) * s * d * 0.011)
     }
     c.near = Math.max(2, d - 45)
     c.far = d + 60
@@ -165,9 +167,9 @@ export class Rig {
     const f = this.frame
     out.set((px / f.w) * 2 - 1, 1 - (py / f.h) * 2, 0.5).unproject(this.cam)
     const o = this.cam.position
-    const dir = out.sub(o).normalize()
+    const dir = this.way.copy(out).sub(o)
     const t = (y - o.y) / Math.min(-1e-4, dir.y)
-    return out.multiplyScalar(t).add(o)
+    return out.copy(dir).multiplyScalar(t).add(o)
   }
 
   /** A point just in front of the lens under a canvas position (coins fly there). */
@@ -182,15 +184,19 @@ export class Rig {
     return { x: (v.x * 0.5 + 0.5) * this.frame.w, y: (0.5 - v.y * 0.5) * this.frame.h }
   }
 
-  /** Chebyshev distance from the world's middle to the farthest ground on screen. */
-  reachOnGround(): number {
+  /** The ground on screen, with room for what stands just outside and leans in. */
+  see(out: View): View {
     const f = this.frame
-    let r = 0
-    for (const [x, y] of [[0, 0], [f.w, 0], [0, f.h], [f.w, f.h]]) {
-      const p = this.ground(x, y, 0, this.probe)
-      r = Math.max(r, Math.abs(p.x), Math.abs(p.z))
+    out.x0 = out.z0 = Infinity
+    out.x1 = out.z1 = -Infinity
+    for (let k = 0; k < 4; k++) {
+      const p = this.ground(k & 1 ? f.w : 0, k & 2 ? f.h : 0, 0, this.probe)
+      out.x0 = Math.min(out.x0, p.x); out.x1 = Math.max(out.x1, p.x)
+      out.z0 = Math.min(out.z0, p.z); out.z1 = Math.max(out.z1, p.z)
     }
-    return r
+    const m = 0.5 + 2 / Math.tan(Math.max(0.3, this.now.pitch))
+    out.x0 -= m; out.x1 += m; out.z0 -= m; out.z1 += m
+    return out
   }
 
   get pitch(): number {

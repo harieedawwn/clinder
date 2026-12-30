@@ -79,9 +79,9 @@ await noScroll('Lướt đề')
 
 // Printable sheet: right answers stay marked without colour.
 await page.getByRole('button', { name: 'In đáp án' }).click()
-await page.locator('.rows li.good').first().waitFor()
+await page.locator('.key .rows li.good').first().waitFor()
 await page.emulateMedia({ media: 'print' })
-const tick = await page.locator('.rows li.good').first().evaluate((el) => getComputedStyle(el, '::before').content)
+const tick = await page.locator('.key .rows li.good').first().evaluate((el) => getComputedStyle(el, '::before').content)
 check('print marks right answers with a tick', tick.includes('✓'), tick)
 await page.emulateMedia({ media: 'screen' })
 

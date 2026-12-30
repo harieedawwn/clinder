@@ -5,6 +5,7 @@
   import { parse } from '../../core/parse'
   import type { Item, QuizSet } from '../../core/types'
   import { PLAYABLE } from '../../play/registry'
+  import { drip } from '../../lib/drip.svelte'
   import { getSet } from '../../state/library.svelte'
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
@@ -36,6 +37,7 @@
     })
   })
 
+  const rows = drip(() => items.length, 6, 4)
   const answers = $derived(view === 'key')
 </script>
 
@@ -48,12 +50,12 @@
     </div>
     <h1>{quiz.title}</h1>
     <ol>
-      {#each items as it, n (it.id)}
-        {@const rows = keyRows(it, answers)}
+      {#each items.slice(0, rows.count) as it, n (it.id)}
+        {@const lines = keyRows(it, answers)}
         <li>
           <p class="q"><span class="n num">{n + 1}.</span> <Rich src={keyPrompt(it, answers)} /></p>
-          {#if rows.length}
-            <KeyRows kind={it.kind} {rows} />
+          {#if lines.length}
+            <KeyRows kind={it.kind} rows={lines} />
           {/if}
           {#if answers && it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
         </li>
@@ -72,7 +74,7 @@
   .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
   h1 { font-size: var(--fs-xl); overflow-wrap: anywhere; }
   ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; list-style: none; padding: 0; }
-  li { min-width: 0; }
+  li { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 220px; }
   .q { display: flex; gap: 8px; font-weight: 600; }
   .q > :global(*:last-child) { min-width: 0; overflow-wrap: anywhere; }
   .n { flex: none; }
@@ -84,7 +86,7 @@
     :global(header.bar), .bar { display: none !important; }
     .key { max-width: none; padding: 0; color: #000; }
     .explain { color: #000; }
-    li { break-inside: avoid; }
+    li { break-inside: avoid; content-visibility: visible; }
     ol > li { break-inside: avoid; }
   }
 </style>

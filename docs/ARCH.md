@@ -55,9 +55,12 @@ Backup: Settings → Sao lưu exports/imports all sets + progress as one `.json`
 
 ## Performance budget (phones first)
 - Initial JS ≤ 90 KB gzip for library + player. Editor, KaTeX, marked, export code are lazy `import()`.
-- Animate only `transform`, `opacity`, `clip-path`. No `backdrop-filter`, no big box-shadow animation, no layout-thrashing animations.
+- Animate only `transform`, `opacity`, `clip-path`. No `backdrop-filter` beyond `.glass` (off while things move on phones: `moving()` in `lib/glass.ts`), no big box-shadow animation, no layout-thrashing animations.
 - Fonts: only `vietnamese` + `latin` subsets, weights 400/500/600/700 for Be Vietnam Pro; Lora 400/600 only for essay reading. `font-display: swap`.
 - Long lists: `content-visibility: auto`. Avoid re-rendering whole quiz on each answer (keyed each, per-item state).
+- Long lists also arrive a few rows per frame (`lib/drip.svelte.ts`); everything is there before a print.
+- Xếp khối (`src/games/dig/`): capped at 60 fps, draws only while something moves. `gl/quality.ts` is the ladder (chunk outlines → particles → smoke resolution → ripple/MSAA → at most 15% fewer pixels) and the governor that walks it; `gl/rehearse.ts` builds every shader behind the loading screen and picks the first level; `gl/soft.ts` paints smoke at half resolution with depth. Outlines of blocks and tiles are drawn in the shader (`EDGE` in `gl/toon.ts`), hull meshes only for bombs, finds and chunks. Budget: ≤ 300k triangles idle, ≤ 500k in a nuke (`tests/e2e/perf.mjs`). ⋮ menu: "Hiện FPS", "Đo máy".
+- The game chunk and its sounds are not precached: `vite.config.ts` caches them at first use.
 - Sounds: synthesized with Web Audio nodes on demand (no files); AudioContext created on first gesture.
 
 ## In-app browsers (Zalo, Facebook, Messenger, Instagram, TikTok)
