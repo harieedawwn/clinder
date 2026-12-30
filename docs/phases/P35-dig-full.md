@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30T16:52Z
 Needs: P34, P33
 Touches: src/games/dig/**, src/core/dig/** (data only), src/modes/registry.ts, src/state/router.svelte.ts, src/games/blocks/** (delete), src/core/blocks/** (delete)
 Model: Sonnet 5.5 · medium — fill in by data on the systems P32/P34 built
