@@ -36,6 +36,8 @@ export const makeShared = () => ({
   uPit: { value: new THREE.Vector4(0, 0, 1, 1) },
   /** How strongly the world sinks into the dark away from the pit. */
   uFall: { value: 1 },
+  /** What that dark is: each mine's night. */
+  uFar: { value: new THREE.Vector3(0.36, 0.37, 0.66) },
 })
 export type Shared = ReturnType<typeof makeShared>
 
@@ -44,6 +46,7 @@ uniform vec3 uSun, uShade, uWarm, uBlastCol, uMarkCol;
 uniform float uGain, uCast, uDim, uTall;
 uniform vec4 uBlast, uPit;
 uniform float uFall;
+uniform vec3 uFar;
 uniform sampler2D uHeights, uMarks;
 const float N = ${SIZE}.0;
 float heightAt(vec2 c) {
@@ -91,7 +94,7 @@ vec3 toon(vec3 base, vec3 n, vec3 p, vec3 v, vec2 mat) {
   if (uCast > .5) {
     vec2 q = max(abs(p.xz - uPit.xy) - uPit.zw, 0.);
     float far = smoothstep(.5, 7., length(q)) * uFall;
-    col *= mix(vec3(1.05, 1.01, .95), vec3(.36, .37, .66), far);
+    col *= mix(vec3(1.05, 1.01, .95), uFar, far);
   }
   col = mix(col, col * vec3(.34, .3, .52), uDim);
   if (uBlast.w > 0.) {

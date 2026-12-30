@@ -5,7 +5,7 @@ import { MAX_CHARGES } from './config'
 import { placeableAll } from './dealer'
 import { SHAPE_BY_ID } from './pieces'
 import { lineMap, occupancy } from './pit'
-import { newRun } from './run'
+import { newRun, type Setup } from './run'
 import { deserialize, serialize } from './save'
 import { area, FLOOR, LAYERS } from './terrain'
 import type { RunState } from './types'
@@ -25,6 +25,9 @@ interface Result {
   worstStreak: number
   unplaceable: number
   deals: number
+  /** Questions per placement: the pace of learning. */
+  pace: number
+  relics: number
 }
 
 function invariants(run: RunState) {
@@ -40,14 +43,15 @@ function invariants(run: RunState) {
   }
 }
 
-export function soak(kind: Bot['kind'], first: number): Result {
-  const out: Result = { lost: 0, won: 0, area: 0, questions: 0, bombs: 0, worstStreak: 0, unplaceable: 0, deals: 0 }
-  for (let seed = first; seed < first + RUNS; seed++) {
-    const run = newRun(POOL, seed)!
+export function soak(kind: Bot['kind'], first: number, setup: Setup = {}, runs = RUNS, actions = ACTIONS): Result {
+  const out: Result = { lost: 0, won: 0, area: 0, questions: 0, bombs: 0, worstStreak: 0, unplaceable: 0, deals: 0, pace: 0, relics: 0 }
+  let placed = 0
+  for (let seed = first; seed < first + runs; seed++) {
+    const run = newRun(POOL, seed, 'smart', setup)!
     const bot = makeBot(kind, seed)
     let last = ''
     let streak = 0
-    for (let n = 0; n < ACTIONS && run.status === 'playing'; n++) {
+    for (let n = 0; n < actions && run.status === 'playing'; n++) {
       const events = botStep(run, bot)
       expect(events, `seed ${seed} step ${n}`).not.toBeNull()
       for (const ev of events!) {
@@ -69,9 +73,12 @@ export function soak(kind: Bot['kind'], first: number): Result {
     }
     if (run.status === 'over') out.lost++
     if (run.won) out.won++
-    out.area += area(run.world) / RUNS
-    out.questions += run.stats.questions / RUNS
-    out.bombs += run.stats.bombs / RUNS
+    out.area += area(run.world) / runs
+    out.questions += run.stats.questions / runs
+    out.bombs += run.stats.bombs / runs
+    out.relics += run.relics.length / runs
+    placed += run.stats.placed
   }
+  out.pace = out.questions / (placed / runs)
   return out
 }

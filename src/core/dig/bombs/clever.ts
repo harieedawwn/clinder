@@ -1,7 +1,7 @@
 // Tier 3: bombs with a trick.
 import { area, diamond, hit, inside, newPlan, offset, plus, ray, square, xy } from './geometry'
 import { STEP, type BombDef, type Plan } from './types'
-import { FLOOR, DIRT, GRAVEL, ICE, ORE, type World } from '../terrain'
+import { FLOOR, DIRT, GRAVEL, ICE, MUSH, ORE, SAND, type World } from '../terrain'
 
 /** Ore touched by the blast goes off too, and takes connected ore with it (at most `limit` veins). */
 function igniteOre(world: World, plan: Plan, limit: number) {
@@ -22,7 +22,7 @@ function igniteOre(world: World, plan: Plan, limit: number) {
 }
 
 /** Rock the rolling bomb cannot plough through. */
-const soft = (kind: number) => kind === FLOOR || kind === DIRT || kind === GRAVEL || kind === ICE
+const soft = (kind: number) => kind === FLOOR || kind === DIRT || kind === GRAVEL || kind === ICE || kind === SAND || kind === MUSH
 
 export const CLEVER: BombDef[] = [
   {
@@ -76,15 +76,23 @@ export const CLEVER: BombDef[] = [
   },
   {
     id: 'lan', name: 'Bom lăn', tier: 3, aimed: true,
-    plan: (w, at, dir, lv) => {
+    plan: (w, at, dir, lv, ctx) => {
       const p = newPlan(at)
       const [sx, sy] = STEP[dir]
       let end = at
       const path = [at]
-      for (const i of ray(w, at, dir)) {
+      const line = ray(w, at, dir)
+      for (const i of line) {
         if (!soft(w.kind[i])) break
         end = i
         path.push(i)
+      }
+      // on ice it skids on, as far again, whatever is in the way
+      if (ctx.far) {
+        for (const i of line.slice(path.length - 1, 2 * (path.length - 1) + 2)) {
+          end = i
+          path.push(i)
+        }
       }
       for (const i of path) {
         const [x, y] = xy(w, i)
@@ -98,11 +106,11 @@ export const CLEVER: BombDef[] = [
   },
   {
     id: 'nay', name: 'Bom nảy', tier: 3, aimed: true,
-    plan: (w, at, dir, lv) => {
+    plan: (w, at, dir, lv, ctx) => {
       const p = newPlan(at)
       const [sx, sy] = STEP[dir]
-      const dmg = [1, 2, 2][lv]
-      for (let k = 1; k <= [3, 4, 4][lv]; k++) {
+      const dmg = [1, 2, 2][lv] + (ctx.bounceUp ?? 0)
+      for (let k = 1; k <= [3, 4, 4][lv] * (ctx.far ? 2 : 1); k++) {
         const c = offset(w, at, sx * 2 * k, sy * 2 * k)
         if (c === null) break
         if (lv === 2) square(w, p, c, 1, dmg)

@@ -134,6 +134,43 @@ async function panels() {
   await page.close()
 }
 
+/** Mỏ and lối chơi, the việc phụ, a relic from a chest and the other tabs of Sổ mỏ. */
+async function variety() {
+  const page = await open({ width: 360, height: 640 })
+  await settle(page)
+  const fits = () => page.evaluate(() => [...document.querySelectorAll('.start, .veil, .sheet, dialog[open]')].every((e) => e.scrollWidth <= e.clientWidth) && document.documentElement.scrollWidth === document.documentElement.clientWidth)
+  await page.getByRole('button', { name: 'Tùy chọn ván' }).click()
+  await page.getByRole('menuitem', { name: 'Đổi mỏ và lối chơi' }).click()
+  await page.locator('.start .card').first().waitFor()
+  check('the start screen offers three mines and Mỏ hôm nay', (await page.locator('.start .card').count()) === 4 && (await fits()))
+  await page.locator('.start .card').first().click()
+  check('then three lối chơi', (await page.locator('.start .card').count()) === 3 && (await fits()))
+  await page.locator('.start .card').first().click()
+  await page.locator('.pick').waitFor()
+  check('two taps start a run with its mine and lối chơi', await page.evaluate(() => window.__dig.run().style !== null && window.__dig.run().contracts.length === 3))
+  await page.locator('.pick li button').first().click()
+  check('the việc phụ is taken', await page.evaluate(() => window.__dig.run().contract !== null) && (await page.locator('.goal').isVisible()))
+  // a chest right beside the pit, then a blast on it
+  await page.evaluate(() => {
+    const d = window.__dig
+    const i = d.run().world.kind.indexOf(0) - 1
+    d.tweak((r) => { r.world.find[i] = 1; r.armed = [{ type: 'phao', at: i + 1, dir: 0 }] })
+    d.game.explode()
+    d.game.stage.advance(9000)
+    d.sync()
+  })
+  check('the first chest gives a cổ vật', await page.evaluate(() => window.__dig.run().relics.length === 1))
+  check('the cổ vật is on the HUD', (await page.locator('.chips .relic').count()) === 1)
+  await page.getByRole('button', { name: 'Sổ mỏ' }).click()
+  for (const [tab, sel] of [['Cổ vật', '.shelf button'], ['Mỏ', '.mines li'], ['Hóa thạch', '.shelf .unknown']]) {
+    await page.getByRole('radio', { name: tab }).click()
+    await page.waitForTimeout(600)
+    const found = await page.locator(sel).count()
+    check(`Sổ mỏ tab ${tab}`, found > 0 && (await fits()), `${found} entries`)
+  }
+  await page.close()
+}
+
 /** A real set: the soak bot plays a seeded run to phá đảo, with a reload half way. */
 async function full() {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' })
@@ -182,10 +219,15 @@ async function full() {
   for (let k = 0; k < 12 && !end.won && end.status === 'playing'; k++) end = await play(100)
   check('the seeded run reaches phá đảo', end.won)
   await page.locator('.crater').waitFor({ timeout: 10000 }).catch(() => {})
+  check('the panel says Độ sâu 1 opened', await page.locator('.crater').getByText('Đã mở Độ sâu 1').isVisible())
   check('the phá đảo panel offers the test', await page.locator('.crater').getByRole('button', { name: 'Làm bài' }).isVisible())
   check('records are kept', await page.evaluate(() => window.__dig.records().fastestMs !== null && window.__dig.records().bestScore > 0))
   await page.locator('.crater').getByRole('button', { name: 'Chơi tiếp' }).click()
   check('play goes on after phá đảo', await page.evaluate(() => !document.querySelector('.crater')))
+  await page.getByRole('button', { name: 'Tùy chọn ván' }).click()
+  await page.getByRole('menuitem', { name: 'Bỏ lượt' }).click()
+  await page.locator('.confirm').getByRole('button', { name: 'Bỏ lượt' }).click()
+  check('a returning player chooses the next run, with Độ sâu 1 open', (await page.locator('.start').isVisible()) && (await page.locator('.start .depth').isVisible()))
   await ctx.close()
 }
 
@@ -209,7 +251,7 @@ async function desktop() {
   await page.close()
 }
 
-await Promise.all([phone(), every(), panels(), desktop()])
+await Promise.all([phone(), every(), panels(), desktop(), variety()])
 await full()
 check(`no console errors ${errors.slice(0, 3).join(' | ')}`, errors.length === 0)
 await browser.close()

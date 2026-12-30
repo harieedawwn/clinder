@@ -1,6 +1,6 @@
 <script lang="ts">
   // The panels over the game: Xưởng, Sổ mỏ, question order, and the lab's bomb list.
-  import type { BombId, Lv } from '../../core/dig/bombs'
+  import type { BombId } from '../../core/dig/bombs'
   import type { Order } from '../../core/dig/learn'
   import type { Records } from '../../core/dig/records'
   import type { Ware } from '../../core/dig/shop'
@@ -10,9 +10,10 @@
   import Sheet from '../../ui/Sheet.svelte'
   import BombPicker from './BombPicker.svelte'
   import Book from './Book.svelte'
+  import type { Pictures } from './pictures'
   import Workshop from './Workshop.svelte'
 
-  let { ready, shop = $bindable(), book = $bindable(), prefs = $bindable(), picker = $bindable(), order = $bindable(), lab, run, version, upgradable, records, art, draw, onbuy, ongive }: {
+  let { ready, shop = $bindable(), book = $bindable(), prefs = $bindable(), picker = $bindable(), order = $bindable(), lab, run, version, upgradable, records, art, pics, onbuy, ongive }: {
     ready: boolean
     shop: boolean
     book: boolean
@@ -25,7 +26,7 @@
     upgradable: BombId[]
     records: Records
     art: (id: BombId) => string
-    draw: (id: BombId, lv: Lv, px: number, yaw: number) => ImageData
+    pics: Pictures
     onbuy: (what: Ware, type?: BombId) => void
     ongive: (id: BombId) => void
   } = $props()
@@ -38,10 +39,10 @@
 </script>
 
 <Sheet bind:open={shop} title="Xưởng">
-  {#if ready && shop}<Workshop {run} {version} bombs={upgradable} {art} {onbuy} />{/if}
+  {#if ready && shop}<Workshop {run} {version} bombs={upgradable} {art} {pics} {onbuy} />{/if}
 </Sheet>
 <Sheet bind:open={book} title="Sổ mỏ">
-  {#if ready && book}<Book {records} {art} {draw} still={motionReduced()} />{/if}
+  {#if ready && book}<Book {records} art={pics} still={motionReduced()} />{/if}
 </Sheet>
 <Sheet bind:open={prefs} title="Thứ tự câu hỏi">
   <Segmented bind:value={order} label="Thứ tự câu hỏi" options={ORDERS} />

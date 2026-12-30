@@ -1,5 +1,6 @@
 // The picture and its clock. Owns the renderer, everything in the scene, and a loop that runs only while something moves.
 import * as THREE from 'three'
+import type { BiomeId } from '../../../core/dig/biomes'
 import type { BombId, Lv } from '../../../core/dig/bombs'
 import { Coins, Debris, Sparks } from '../fx/debris'
 import { Flat } from '../fx/flat'
@@ -7,9 +8,11 @@ import { Smoke } from '../fx/smoke'
 import { bombGeometry, disposeBombs } from './bombModels'
 import { Bombs } from './bombs'
 import { Rig, type Frame } from './camera'
+import { Finds } from './finds'
 import { Floor } from './floor'
-import { mood, NIGHT, tileInks } from './palette'
+import { LOOKS, mood, NIGHT, tileInks } from './palette'
 import { Post } from './post'
+import { disposeRelics } from './relicModels'
 import { Terrain } from './terrain'
 import { Board, tileGeometry, TileMesh } from './tiles'
 import { hullMaterial, makeShared, toonMaterial } from './toon'
@@ -24,6 +27,7 @@ export class Stage {
   readonly rig = new Rig()
   readonly terrain = new Terrain(this.shared)
   readonly floor = new Floor(this.shared)
+  readonly finds: Finds
   readonly bombs = new Bombs(this.shared)
   readonly smoke = new Smoke(this.shared)
   readonly flat = new Flat()
@@ -77,7 +81,8 @@ export class Stage {
     this.board = new Board(this.tileGeo, { solid: this.solid, hull: this.hull }, () => this.inks, (i, on) => this.terrain.setTile(i, on))
     this.held = new TileMesh(this.tileGeo, this.solid, this.hull, 8)
     this.tray = new TileMesh(this.tileGeo, this.solid, this.hull, 24)
-    this.scene.add(this.floor.group, this.terrain.group, this.board.mesh.group, this.bombs.group, this.held.group, this.debris.group, this.smoke.group, this.sparks.mesh, this.flat.group, this.coins.mesh)
+    this.finds = new Finds(this.solid, this.hull, this.terrain)
+    this.scene.add(this.floor.group, this.terrain.group, this.finds.group, this.board.mesh.group, this.bombs.group, this.held.group, this.debris.group, this.smoke.group, this.sparks.mesh, this.flat.group, this.coins.mesh)
     this.strip.renderOrder = -1
     this.trayScene.add(this.strip, this.tray.group)
     canvas.addEventListener('webglcontextlost', this.onlost)
@@ -283,6 +288,15 @@ export class Stage {
     this.wake()
   }
 
+  /** The colours of a mine: floor, night and the dark far from the pit. The terrain takes them when it loads. */
+  setLook(biome: BiomeId): void {
+    const look = LOOKS[biome]
+    this.floor.setLook(look)
+    ;(this.strip.material as THREE.MeshBasicMaterial).color.set(look.night)
+    this.shared.uFar.value.set(...look.far)
+    this.wake()
+  }
+
   /** A bomb drawn alone, for buttons and cards. */
   portrait(id: BombId, lv: Lv, px = 160): string {
     const c = document.createElement('canvas')
@@ -293,7 +307,11 @@ export class Stage {
 
   /** The same picture seen from `yaw`, for the turntable of Sổ mỏ. */
   pixels(id: BombId, lv: Lv, px: number, yaw = id === 'khoan' ? -0.9 : 0.25): ImageData {
-    const geo = bombGeometry(id, lv)
+    return this.photo(bombGeometry(id, lv), px, yaw)
+  }
+
+  /** Any object alone on a clear background. */
+  photo(geo: THREE.BufferGeometry, px: number, yaw = 0.3): ImageData {
     const rt = new THREE.WebGLRenderTarget(px, px, { samples: 4 })
     const scene = new THREE.Scene()
     const g = new THREE.Group()
@@ -337,6 +355,7 @@ export class Stage {
     this.light.t = this.light.life
     this.debris.well = null
     this.rig.cinema(null)
+    this.finds.cool()
     this.bombs.clear()
     for (const p of [this.debris, this.smoke, this.sparks, this.coins, this.flat]) p.clear()
   }
@@ -363,6 +382,7 @@ export class Stage {
     this.canvas.removeEventListener('webglcontextlost', this.onlost)
     this.canvas.removeEventListener('webglcontextrestored', this.onback)
     this.terrain.dispose()
+    this.finds.dispose()
     this.floor.dispose()
     this.bombs.dispose()
     this.flat.dispose()
@@ -372,6 +392,7 @@ export class Stage {
     this.tray.dispose()
     this.tileGeo.dispose()
     disposeBombs()
+    disposeRelics()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }

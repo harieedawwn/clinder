@@ -2,17 +2,19 @@
 // picture; while bombs go off the board takes no input.
 import * as THREE from 'three'
 import { type BombId, type Dir, type Lv } from '../../core/dig/bombs'
-import { levelOf } from '../../core/dig/blast'
+import { levelOf, previewCoins } from '../../core/dig/blast'
+import { mods } from '../../core/dig/perks'
 import { SHAPE_BY_ID } from '../../core/dig/pieces'
 import { fitsAnywhere, occupancy } from '../../core/dig/pit'
 import { aimed, arm, canArm, explode, idle, place, previewBomb, previewPlace } from '../../core/dig/run'
-import { WORLD as WORLD_SIZE } from '../../core/dig/config'
-import { FLOOR } from '../../core/dig/terrain'
+import { SAND_INK, WORLD as WORLD_SIZE } from '../../core/dig/config'
+import { FLOOR, VAULT } from '../../core/dig/terrain'
 import type { DigEvent, RunState } from '../../core/dig/types'
 import { buzz } from '../../lib/haptics'
+import { playBlast } from '../../lib/sfx/blasts'
 import { cue } from '../../lib/sfx/dig'
 import { fxOf } from './fx/presets'
-import { MOTIONS } from './fx/motions'
+import { front, MOTIONS } from './fx/motions'
 import type { BombView } from './gl/bombs'
 import type { Frame } from './gl/camera'
 import { rgb } from './gl/geo'
@@ -36,6 +38,8 @@ export interface Hooks {
   busy: (on: boolean) => void
   /** A bomb is over the pit (true) or was put back. */
   carrying: (index: number) => void
+  /** Kính lúp: what the bomb in hand would earn (−1 to hide). */
+  preview: (coins: number) => void
 }
 
 type Drag =
@@ -55,6 +59,8 @@ export class Game {
   private pointers = new Map<number, { x: number; y: number }>()
   private pinch = 0
   private lastAt = { x: 0, z: 0 }
+  /** The ground grew or slid: draw it again once the show is over. */
+  private stale = false
 
   constructor(private canvas: HTMLCanvasElement, private run: RunState, private hooks: Hooks) {
     this.stage = new Stage(canvas)
@@ -82,14 +88,30 @@ export class Game {
     this.hooks.busy(false)
     const s = this.stage
     s.reset()
-    s.terrain.load(run.world)
+    this.stale = false
+    s.setLook(run.biome)
+    s.terrain.load(run.world, run.biome)
     s.terrain.outlines = true
     s.board.load(run.world.ink)
+    this.loadFinds()
     for (const b of run.armed) s.bombs.arm(b.at, b.type, levelOf(run, b.type), b.dir, aimed(run, b.type), run.world.ink[b.at] > 0)
     this.tray.deal(run.tray, true)
     this.checkFits()
     s.rig.fit(s.terrain.kind, true)
     s.wake()
+  }
+
+  private loadFinds(): void {
+    const run = this.run
+    const c = run.contracts.length ? undefined : run.contract
+    this.stage.finds.reveal = mods(run).reveal
+    this.stage.finds.load(run.world, c && !c.done && c.at !== undefined ? c.at : -1)
+  }
+
+  /** The việc phụ was picked: plant its flag. */
+  refreshFinds(): void {
+    this.loadFinds()
+    this.stage.wake()
   }
 
   /** `band`: the page-coloured strip behind the bombs and the tray. */
@@ -133,6 +155,7 @@ export class Game {
           this.busy = false
           this.hooks.busy(false)
         }
+        this.settle()
         this.checkFits()
         this.hooks.settled()
         this.stage.wake()
@@ -144,6 +167,36 @@ export class Game {
     }
     next(0)
     this.stage.wake()
+  }
+
+  private settle(): void {
+    const s = this.stage
+    if (this.stale) {
+      this.stale = false
+      s.terrain.load(this.run.world)
+      s.terrain.tiles(s.board.ink)
+    }
+    this.loadFinds()
+  }
+
+  /** A puff of dust where something shifted. */
+  private dust(i: number, size = 0.4): void {
+    this.stage.smoke.puff(cellX(i), 0.25, cellZ(i), { size, life: 0.6, palette: 'dust', burn: 0.001, vy: 0.7 })
+  }
+
+  private found(e: Extract<DigEvent, { e: 'found' }>): void {
+    const s = this.stage
+    const x = cellX(e.at)
+    const z = cellZ(e.at)
+    this.stage.finds.take(e.at)
+    if (e.what === 'spring') cue('splash')
+    else if (e.what === 'fossil') cue('fossil')
+    else if (e.what === 'hollow') cue('arm')
+    else cue('chest')
+    const tone: [string, string] = e.what === 'spring' ? ['#dff8ff', '#4ac0ff'] : e.what === 'hollow' ? ['#ffd9a0', '#ff7a3a'] : ['#fff6c0', '#ffc23a']
+    s.flat.spawn('ring', x, 0.08, z, e.what === 'spring' ? 4 : 2, 0.55, tone[0], tone[1], 0.2)
+    s.sparks.burst(x, 0.5, z, this.run.world.find[e.at] === VAULT ? 26 : 16, 7)
+    this.lastAt = { x, z }
   }
 
   private show(e: DigEvent, after?: DigEvent): number {
@@ -178,7 +231,10 @@ export class Game {
       })
       wait = after?.e === 'exploded' || after?.e === 'cleared' ? 0.4 : 0
     } else if (e.e === 'exploded') {
-      const fx = fxOf(e.shape)
+      const base = fxOf(e.shape)
+      // Ngòi kép: the second blast is the same one, smaller
+      const fx = e.echo ? { ...base, windup: 0.08, stop: 0, shake: base.shake * 0.4, kick: 0, flash: 0, ripple: 0, puff: base.puff * 0.7 } : base
+      for (const [m] of e.bounces ?? []) s.at(fx.windup, () => s.flat.spawn('star', cellX(m), 0.7, cellZ(m), 1.6, 0.25, '#bfffe8', '#3fe0d0'))
       const view = s.bombs.release(e.at) ?? s.bombs.make(e.type, e.lv)
       if (view.group.position.lengthSq() === 0) view.group.position.set(cellX(e.at), 0, cellZ(e.at))
       const t = MOTIONS[fx.motion](s, e, fx, view)
@@ -198,6 +254,54 @@ export class Game {
     } else if (e.e === 'dealt') {
       this.tray.deal(e.tray, true)
       this.checkFits()
+    } else if (e.e === 'shovel') {
+      this.tray.deal(e.tray, false)
+      this.checkFits()
+    } else if (e.e === 'merged') {
+      for (const at of e.parts) {
+        s.bombs.release(at)?.dispose()
+        this.dust(at, 0.3)
+        s.flat.spawn('ring', cellX(at), 0.08, cellZ(at), 1.4, 0.35, '#fff6c0', '#ffc23a')
+      }
+      s.bombs.arm(e.at, e.type, levelOf(run, e.type), 0, false, s.board.ink[e.at] > 0)
+      s.flat.spawn('star', cellX(e.at), 0.8, cellZ(e.at), 3, 0.35, '#fff6c0', '#ffc23a')
+      cue('full')
+      wait = 0.45
+    } else if (e.e === 'worn') {
+      const [first] = e.cells
+      if (first) front(s, e.cells, fxOf('phao'), cellX(first.i), cellZ(first.i))
+      if (e.by === 'seep') cue('splash')
+      wait = 0.1
+    } else if (e.e === 'erupted') {
+      const fx = fxOf('nhiet')
+      for (const i of e.centres) {
+        s.flat.spawn('star', cellX(i), 0.6, cellZ(i), 2.2, 0.25, '#ffe06a', '#ff5a1a')
+        s.sparks.burst(cellX(i), 0.4, cellZ(i), 18, 9)
+        this.dust(i, 0.5)
+      }
+      s.finds.cool()
+      const [c] = e.centres
+      if (c !== undefined) front(s, e.cells, fx, cellX(c), cellZ(c))
+      playBlast(1)
+      s.rig.hit(0.3, 0.02)
+      wait = 0.35
+    } else if (e.e === 'collapsed') {
+      s.board.place([e.at], SAND_INK)
+      this.dust(e.from)
+      this.dust(e.at, 0.3)
+      this.stale = true
+      cue('sand')
+      wait = 0.05
+    } else if (e.e === 'regrown') {
+      this.stale = true
+      this.dust(e.at, 0.6)
+      cue('pop', 3)
+    } else if (e.e === 'found') this.found(e)
+    else if (e.e === 'relic') {
+      // Đá lửa sprouts ore as it is taken
+      this.stale = true
+      cue('relic')
+      wait = 0.2
     } else if (e.e === 'charged') {
       cue(e.full ? 'full' : 'charge', e.charges)
       wait = after?.e === 'charged' ? 0.12 : 0
@@ -348,6 +452,7 @@ export class Game {
     const plan = d.at >= 0 ? previewBomb(this.run, d.index, d.at, d.dir) : null
     const tint = rgb(fxOf(d.type === 'nhanban' && this.run.lastBomb ? this.run.lastBomb.id : d.type).tint)
     this.stage.shared.uMarkCol.value.set(tint[0], tint[1], tint[2])
+    this.hooks.preview(plan && mods(this.run).loupe ? previewCoins(this.run, plan) : -1)
     if (!plan) return this.stage.floor.mark([])
     const cells = [...plan.hits.keys()]
     this.stage.floor.mark([[cells.filter((i) => this.run.world.kind[i] === FLOOR), MARK.clear], [cells.filter((i) => this.run.world.kind[i] !== FLOOR && plan.hits.get(i)! > 0), MARK.damage]])
@@ -420,6 +525,7 @@ export class Game {
     if (d?.what === 'bomb') {
       d.view.dispose()
       this.hooks.carrying(-1)
+      this.hooks.preview(-1)
     }
     if (d?.what === 'look') this.stage.rig.release()
   }

@@ -22,6 +22,12 @@ export const MAX_LEVEL = 3
 export const MAX_BOOST = 3
 
 export const RESCUE_QUESTIONS = 3
+/** Rescues per run before Kẻ liều, Mũ bảo hộ and Độ sâu. */
+export const RESCUES = 3
+/** Kinds of fossil to collect. */
+export const FOSSILS = 6
+/** Ink of the sand that slides into the pit (Sa mạc). */
+export const SAND_INK = 7
 export const RESCUE_BOMB = 'tron'
 export const TIMER = 3
 
@@ -31,11 +37,25 @@ export const PRICE = {
   slot: [30, 60, 100],
   reroll: 10,
   boost: [25, 50, 90],
+  relic: 45,
 } as const
 
 export const COINS = {
   ore: 3,
   core: 8,
+  /** Rare vein. */
+  vein: 10,
+  fossil: 5,
+  /** A chest with nothing else to give. */
+  chest: 15,
+  /** Hạt giống sprout. */
+  sprout: 2,
+  /** Sổ tay: a missed item answered right. */
+  notebook: 20,
+  /** A finished contract with no relic left. */
+  contract: 30,
+  /** Hũ vàng, per burst at most. */
+  interestMax: 20,
   /** Per cleared line, before multipliers. */
   line: 1,
   /** Skipping a bomb offer. */

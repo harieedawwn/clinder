@@ -1,9 +1,10 @@
 // The ground as the player sees it: its own copy of the world, so blasts can break it cell by cell while the engine has
 // already moved on. One instanced mesh per kind (plus its outline).
 import * as THREE from 'three'
+import type { BiomeId } from '../../../core/dig/biomes'
 import { FLOOR, LAYERS, type World } from '../../../core/dig/terrain'
 import { rgb } from './geo'
-import { GROUND } from './palette'
+import { GROUND, LOOKS } from './palette'
 import { columnGeometry } from './terrainGeo'
 import { LIGHT, SIZE, type Shared } from './toon'
 
@@ -147,7 +148,8 @@ export class Terrain {
   private born = new Uint8Array(SIZE * SIZE)
   private radius: number = SIZE
   private anims = new Map<number, Anim>()
-  private geos = new Map<number, THREE.BufferGeometry>()
+  private geos = new Map<string, THREE.BufferGeometry>()
+  private biome: BiomeId = 'doico'
 
   constructor(private shared: Shared) {
     for (let i = 0; i < this.seeds.length; i++) this.seeds[i] = ((Math.imul(i + 11, 2654435761) >>> 0) / 4294967296 + i * 0.137) % 1
@@ -158,8 +160,9 @@ export class Terrain {
   }
 
   /** Rebuild from the engine's world. */
-  load(world: World): void {
+  load(world: World, biome: BiomeId = this.biome): void {
     this.clear()
+    this.biome = biome
     this.kind.set(world.kind)
     this.hp.set(world.hp)
     this.born.set(world.kind)
@@ -176,8 +179,8 @@ export class Terrain {
   }
 
   private batch(kind: number, cells: number[]): Batch {
-    let src = this.geos.get(kind)
-    if (!src) this.geos.set(kind, (src = columnGeometry(kind)))
+    let src = this.geos.get(this.biome + kind)
+    if (!src) this.geos.set(this.biome + kind, (src = columnGeometry(kind, this.biome)))
     cells.sort((a, b) => ringOf(a) - ringOf(b))
     const reach = Float32Array.from(cells, ringOf)
     const geo = new THREE.InstancedBufferGeometry()
@@ -193,7 +196,7 @@ export class Terrain {
     })
     geo.setAttribute('iCell', new THREE.InstancedBufferAttribute(cell, 3))
     geo.setAttribute('iState', state)
-    const g = GROUND[kind]
+    const g = { ...GROUND[kind], ...LOOKS[this.biome].ground[kind] }
     const strata = Array.from({ length: 8 }, (_, k) => new THREE.Vector3(...rgb(g.layers[Math.min(k, g.layers.length - 1)])))
     const uniforms = { ...this.shared, uCap: { value: new THREE.Vector3(...rgb(g.cap)) }, uStrata: { value: strata }, uLayers: { value: LAYERS[kind] }, uH: { value: g.h } }
     const solid = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: HEAD, fragmentShader: FRAG }))
@@ -274,6 +277,12 @@ export class Terrain {
   }
 
   private tileTop = new Uint8Array(SIZE * SIZE)
+
+  /** After a reload: the tiles that still stand. */
+  tiles(ink: ArrayLike<number>): void {
+    for (let i = 0; i < this.tileTop.length; i++) this.tileTop[i] = ink[i] ? 1 : 0
+    this.writeHeights()
+  }
 
   /** Placed tiles throw shadows too. */
   setTile(i: number, on: boolean): void {

@@ -30,6 +30,18 @@ export interface Plan {
   crystal?: number
   /** Also sets off every armed bomb within this Chebyshev distance of the origin. */
   reach?: number
+  /** Mushrooms that threw the blast on: [mushroom, where it landed]. */
+  bounces?: [number, number][]
+}
+
+/** What the run adds to a bomb. */
+export interface PlanCtx {
+  /** Núi băng: rolling and bouncing bombs go twice as far. */
+  far?: boolean
+  /** La bàn: the cell a rocket homes on. */
+  target?: number
+  /** Nấm phát sáng: bounces hit one layer harder. */
+  bounceUp?: number
 }
 
 export interface BombDef {
@@ -38,5 +50,5 @@ export interface BombDef {
   tier: 1 | 2 | 3 | 4 | 5
   /** The direction matters: the UI asks for a drag. */
   aimed?: boolean
-  plan: (world: World, at: number, dir: Dir, lv: Lv) => Plan
+  plan: (world: World, at: number, dir: Dir, lv: Lv, ctx: PlanCtx) => Plan
 }

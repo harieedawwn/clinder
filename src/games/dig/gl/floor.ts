@@ -1,7 +1,7 @@
 // The pit floor (slots, ghost, line and blast marks) and the slice of bedrock the world stands on.
 import * as THREE from 'three'
 import { rgb } from './geo'
-import { BEDROCK, FLOOR_COL } from './palette'
+import { LOOKS, type Look } from './palette'
 import { LIGHT, SIZE, type Shared } from './toon'
 
 export const MARK = { none: 0, ghost: 1, line: 2, damage: 3, clear: 4 } as const
@@ -77,14 +77,24 @@ export class Floor {
   readonly ghost = { value: new THREE.Vector3(1, 1, 1) }
   readonly ground = { value: 0.2 }
 
+  private colours = { uBase: vec(LOOKS.doico.floor.base), uSlot: vec(LOOKS.doico.floor.slot), uEdge: vec(LOOKS.doico.floor.line) }
+  private bands = { value: LOOKS.doico.bedrock.map((h) => new THREE.Vector3(...rgb(h))) }
+
+  setLook(look: Look): void {
+    this.colours.uBase.value.set(...rgb(look.floor.base))
+    this.colours.uSlot.value.set(...rgb(look.floor.slot))
+    this.colours.uEdge.value.set(...rgb(look.floor.line))
+    this.bands.value.forEach((v, k) => v.set(...rgb(look.bedrock[k])))
+  }
+
   constructor(private shared: Shared) {
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({ uniforms: { ...shared, uBase: vec(FLOOR_COL.base), uSlot: vec(FLOOR_COL.slot), uEdge: vec(FLOOR_COL.line), uGhost: this.ghost }, vertexShader: VERT, fragmentShader: FLOOR_FRAG }),
+      new THREE.ShaderMaterial({ uniforms: { ...shared, ...this.colours, uGhost: this.ghost }, vertexShader: VERT, fragmentShader: FLOOR_FRAG }),
     )
     const slab = new THREE.Mesh(
       new THREE.BoxGeometry(SIZE, 1.7, SIZE).translate(0, -0.856, 0),
-      new THREE.ShaderMaterial({ uniforms: { ...shared, uBands: { value: BEDROCK.map((h) => new THREE.Vector3(...rgb(h))) } }, vertexShader: VERT, fragmentShader: ROCK_FRAG }),
+      new THREE.ShaderMaterial({ uniforms: { ...shared, uBands: this.bands }, vertexShader: VERT, fragmentShader: ROCK_FRAG }),
     )
     const shade = new THREE.Mesh(
       new THREE.PlaneGeometry(SIZE + 16, SIZE + 16).rotateX(-Math.PI / 2).translate(0, -1.72, 0),

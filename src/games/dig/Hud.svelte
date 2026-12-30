@@ -2,6 +2,7 @@
   // The plain-HTML controls around the pit: coins, menu and energy on top, the hand and Kích nổ above the tray.
   // On a wide screen the same two blocks dock into a rail on the right.
   import type { BombId } from '../../core/dig/bombs'
+  import type { Snippet } from 'svelte'
   import { cue } from '../../lib/sfx/dig'
   import Button from '../../ui/Button.svelte'
   import Menu, { type MenuItem } from '../../ui/Menu.svelte'
@@ -9,7 +10,7 @@
   import EnergyBar from './EnergyBar.svelte'
 
   let {
-    head = $bindable(), foot = $bindable(), purse = $bindable(), gone, ready, busy, coins, bump, charges, part, canAsk, inv, slots, carrying, armed, menu, art, level, onask, ondrag, onboom, onshop, onbook,
+    head = $bindable(), foot = $bindable(), purse = $bindable(), gone, ready, busy, coins, bump, charges, part, canAsk, inv, slots, carrying, armed, menu, chips, art, level, onask, ondrag, onboom, onshop, onbook,
   }: {
     head?: HTMLDivElement
     foot?: HTMLDivElement
@@ -27,6 +28,8 @@
     carrying: number
     armed: number
     menu: MenuItem[]
+    /** Under the energy bar: what this run carries. */
+    chips?: Snippet
     art: (id: BombId) => string
     level: (id: BombId) => number
     onask: () => void
@@ -53,6 +56,7 @@
     </span>
   </div>
   <EnergyBar {charges} {part} disabled={!canAsk || busy} onopen={onask} />
+  {@render chips?.()}
 </div>
 
 <div class="foot" bind:this={foot} class:gone>
@@ -94,7 +98,7 @@
     .rail.gone { display: none; }
     .head, .foot { left: auto; right: 0; translate: none; width: var(--dock); padding: 0 18px; }
     .head { padding-top: 14px; background: transparent; gap: 14px; }
-    .foot { top: 150px; bottom: auto; flex-direction: column; align-items: stretch; gap: 14px; }
+    .foot { top: 250px; bottom: auto; flex-direction: column; align-items: stretch; gap: 14px; }
     .foot :global(.slots) { justify-content: flex-start; }
     .foot :global(.slot) { width: 62px; height: 62px; }
   }

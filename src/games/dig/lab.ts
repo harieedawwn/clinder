@@ -1,14 +1,14 @@
 // The #/lab/dig playground: the sample set's questions, four bombs in hand, and shortcuts for trying things.
 import { BOMBS, type BombId } from '../../core/dig/bombs'
 import { MAX_CHARGES } from '../../core/dig/config'
-import { newRun } from '../../core/dig/run'
+import { newRun, type Setup } from '../../core/dig/run'
 import { FLOOR, setCell } from '../../core/dig/terrain'
 import type { RunState } from '../../core/dig/types'
 
 export const SHOWN: BombId[] = ['tron', 'khoan', 'hoden', 'hatnhan']
 
-export function labRun(ids: string[], seed = (Math.random() * 2 ** 31) | 0): RunState {
-  const run = newRun(ids, seed)!
+export function labRun(ids: string[], seed = (Math.random() * 2 ** 31) | 0, setup: Setup = {}): RunState {
+  const run = newRun(ids, seed, 'smart', setup)!
   run.slots = 4
   run.inv = [...SHOWN]
   return run

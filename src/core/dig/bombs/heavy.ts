@@ -45,10 +45,10 @@ function strikes(world: World, at: number, n: number): number[] {
 export const HEAVY: BombDef[] = [
   {
     id: 'tenlua', name: 'Tên lửa', tier: 4, aimed: true,
-    plan: (w, at, dir, lv) => {
+    plan: (w, at, dir, lv, ctx) => {
       const p = newPlan(at)
       const path = ray(w, at, dir)
-      const end = path.filter((i) => w.kind[i] !== FLOOR).at(-1) ?? path.at(-1) ?? at
+      const end = ctx.target ?? path.filter((i) => w.kind[i] !== FLOOR).at(-1) ?? path.at(-1) ?? at
       // stop short of the edge so the whole blast lands inside the world
       const r = lv < 2 ? 2 : 3
       const [ex, ey] = xy(w, end)

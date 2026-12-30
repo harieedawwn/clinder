@@ -1,17 +1,20 @@
 <script lang="ts">
   // Xưởng: spend coins on bomb levels, a bigger hand, rerolls and stronger charges. The board waits while it is open.
   import { BOMBS, type BombId } from '../../core/dig/bombs'
+  import { RELICS } from '../../core/dig/relics'
   import { price, type Ware } from '../../core/dig/shop'
   import type { RunState } from '../../core/dig/types'
   import Button from '../../ui/Button.svelte'
+  import type { Pictures } from './pictures'
 
-  let { run, version, bombs, art, onbuy }: {
+  let { run, version, bombs, art, pics, onbuy }: {
     run: RunState
     /** Bumped by the owner after every purchase: the run is mutated in place. */
     version: number
     /** Types worth upgrading: in hand first, then those met before. */
     bombs: BombId[]
     art: (id: BombId) => string
+    pics: Pictures
     onbuy: (what: Ware, type?: BombId) => void
   } = $props()
 
@@ -25,6 +28,7 @@
     void version
     return {
       coins: run.coins,
+      relic: run.shelf && price(run, 'relic') !== null ? { ...RELICS[run.shelf], cost: price(run, 'relic')! } : null,
       wares: wares.map((w) => ({ ...w, text: w.note(), cost: price(run, w.what) })),
       bombs: bombs.map((id) => ({ id, level: run.levels[id] ?? 1, cost: price(run, 'level', id) })),
     }
@@ -42,6 +46,16 @@
       </li>
     {/each}
   </ul>
+  {#if rows.relic}
+    <h3>Cổ vật đang bày</h3>
+    <ul>
+      <li>
+        <img src={pics.relic(rows.relic.id)} alt="" width="52" height="52" />
+        <span class="text"><strong>{rows.relic.name}</strong><span>{rows.relic.about}</span></span>
+        <Button disabled={rows.coins < rows.relic.cost} onclick={() => onbuy('relic')}>{rows.relic.cost} xu</Button>
+      </li>
+    </ul>
+  {/if}
   <h3>Nâng cấp bom</h3>
   <ul>
     {#each rows.bombs as b (b.id)}

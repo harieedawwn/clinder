@@ -68,7 +68,7 @@ describe('corrupt saves are rejected', () => {
     return JSON.parse(serialize(run))
   }
   const cases: [string, (s: any) => void][] = [
-    ['wrong version', (s) => (s.v = 2)],
+    ['wrong version', (s) => (s.v = 9)],
     ['short world', (s) => s.world.kind.pop()],
     ['unknown terrain', (s) => (s.world.kind[0] = 99)],
     ['hp above the layers', (s) => (s.world.hp[0] = 99)],

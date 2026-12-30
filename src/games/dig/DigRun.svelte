@@ -2,15 +2,15 @@
   // Xếp khối on screen: the 3D pit and everything around it. Route #/blocks/<setId>; #/lab/dig is the same game on the
   // sample questions, with shortcuts in its menu and nothing saved.
   import { onMount } from 'svelte'
-  import type { BombId, Lv } from '../../core/dig/bombs'
+  import type { BombId } from '../../core/dig/bombs'
   import { levelOf } from '../../core/dig/blast'
-  import { chargeCap, MAX_CHARGES, MIN_ITEMS } from '../../core/dig/config'
-  import { masteredCount, type Order } from '../../core/dig/learn'
-  import { answer, canBurst, startBurst } from '../../core/dig/quiz'
-  import { emptyRecords, updateRecords } from '../../core/dig/records'
-  import { newRun } from '../../core/dig/run'
+  import { MIN_ITEMS } from '../../core/dig/config'
+  import type { Order } from '../../core/dig/learn'
+  import { answer, startBurst } from '../../core/dig/quiz'
+  import { emptyRecords, isNew, startRecord, updateRecords } from '../../core/dig/records'
+  import { newRun, type Setup } from '../../core/dig/run'
+  import { daily, rollChoices, type Choices, type Daily } from '../../core/dig/setup'
   import { buy, type Ware } from '../../core/dig/shop'
-  import { area } from '../../core/dig/terrain'
   import type { DigEvent, RunState } from '../../core/dig/types'
   import type { Item } from '../../core/types'
   import { decodeBlasts, loadBlasts } from '../../lib/sfx/blasts'
@@ -22,16 +22,22 @@
   import type { Revealed } from '../shared/QuestionCard.svelte'
   import { recordAnswer } from '../shared/record'
   import BombInfo from './BombInfo.svelte'
+  import Chips from './Chips.svelte'
   import { Game } from './game'
-  import { NIGHT } from './gl/palette'
+  import { LOOKS } from './gl/palette'
   import { frames } from './gl/stage'
   import Hud from './Hud.svelte'
   import Overlays from './Overlays.svelte'
   import { loadItems } from './items'
   import { DOCK, place } from './layout'
   import { charge, give, labRun, maxLevels, refill, widen } from './lab'
+  import Notice, { type Note } from './Notice.svelte'
+  import { digKey } from './keys'
+  import { pictures } from './pictures'
   import Sheets from './Sheets.svelte'
+  import Start from './Start.svelte'
   import { clearRun, loadOrder, loadRecords, loadRun, saveOrder, saveRecords, saveRun } from './store'
+  import { emptySnap, endStats, noteOf, snapshot, today } from './view'
 
   let { id = '' }: { id?: string } = $props()
 
@@ -54,7 +60,13 @@
   let coins = $state(0)
   let bump = $state(0)
   let version = $state(0)
-  let snap = $state.raw(empty())
+  let snap = $state.raw(emptySnap())
+  /** The start screen, when it is up. */
+  let opening = $state.raw<{ choices: Choices; today: Daily } | null>(null)
+  let notes = $state.raw<Note[]>([])
+  let peek = $state(-1)
+  /** Độ sâu opened by the win just made. */
+  let opened = $state(0)
   let ask = $state.raw<{ item: Item; seed: number; left: number; rescue: boolean } | null>(null)
   let orbit = $state(false)
   let winning = $state(false)
@@ -65,21 +77,14 @@
   let picker = $state(false)
   let quit = $state(false)
   let inspect = $state(-1)
-  let pictures = new Map<string, string>()
+  const art = pictures(() => game!.stage)
 
   const won = $derived(winning && !busy && !ask && !snap.offer && !snap.over)
-  const paused = $derived(shop || book || prefs || picker || quit)
-
-  function empty() {
-    return { charges: 0, part: 0, inv: [] as BombId[], slots: 3, armed: 0, offer: null as RunState['offer'], canAsk: false, over: false, rerolls: 0 }
-  }
+  const paused = $derived(shop || book || prefs || picker || quit || opening !== null)
 
   /** Everything the controls show, read from the engine once the picture has caught up. */
   function sync() {
-    snap = {
-      charges: run.charges, part: run.charges >= MAX_CHARGES ? 0 : Math.min(1, run.energy / chargeCap(area(run.world))),
-      inv: [...run.inv], slots: run.slots, armed: run.armed.length, offer: run.offer, canAsk: canBurst(run), over: run.status === 'over', rerolls: run.rerolls,
-    }
+    snap = snapshot(run)
     coins = run.coins
     version++
   }
@@ -91,6 +96,8 @@
     else if (e.e === 'answered') ask = null
     else if (e.e === 'asked') ask = askOf(e.item, e.left, e.mode === 'rescue')
     else if (e.e === 'armed') snap = { ...snap, inv: [...run.inv], armed: run.armed.length }
+    const note = noteOf(e, art)
+    if (note) notes = [...notes, note]
   }
 
   /** Right after every move: keep the book, the set's progress and the save up to date. */
@@ -103,7 +110,9 @@
       if (e.e === 'answered' && id) recordAnswer(e.item, e.score)
       else if (e.e === 'phaDao') winning = true
     }
+    const depth = records.unlocked
     records = updateRecords(records, run, events)
+    if (records.unlocked > depth) opened = records.unlocked
     if (!id) return
     saveRecords(records)
     saveRun(id, run)
@@ -129,16 +138,7 @@
   }
 
   const level = (type: BombId) => levelOf(run, type)
-
-  function art(type: BombId): string {
-    const lv = levelOf(run, type)
-    const key = type + lv
-    let src = pictures.get(key)
-    if (!src && game) pictures.set(key, (src = game.stage.portrait(type, lv)))
-    return src ?? ''
-  }
-
-  const draw = (type: BombId, lv: Lv, px: number, yaw: number) => game!.stage.pixels(type, lv, px, yaw)
+  const bombArt = (type: BombId) => (ready ? art.bomb(type, level(type)) : '')
 
   /** In hand first, then every type met before. */
   const upgradable = $derived(ready ? [...new Set([...snap.inv, ...(Object.keys(records.bombs) as BombId[])])] : [])
@@ -150,17 +150,48 @@
     ask = run.ask ? askOf(run.ask.item, run.ask.left, run.ask.mode === 'rescue') : null
     winning = false
     inspect = -1
+    notes = []
+    opened = 0
     look(false)
     game?.setRun(run)
     sync()
   }
 
+  const seed = () => (Math.random() * 2 ** 31) | 0
+
+  function openStart() {
+    look(false)
+    opening = { choices: rollChoices(seed()), today: daily(today()) }
+  }
+
+  const newOne = (setup: Setup = {}, from = seed()) => (id ? newRun([...items.keys()], from, order, setup)! : labRun([...items.keys()], from, setup))
+
+  /** A run really starts: it goes in the book and is saved. */
+  function record(next: RunState) {
+    records = startRecord(records, next)
+    if (!id) return
+    saveRecords(records)
+    saveRun(id, next)
+  }
+
+  function begin(setup: Setup = {}, from?: number) {
+    opening = null
+    const next = newOne(setup, from)
+    show(next)
+    record(next)
+  }
+
+  /** Ván mới: a first-time player goes straight in, others choose. */
   function fresh() {
     if (id) clearRun(id)
-    const seed = (Math.random() * 2 ** 31) | 0
-    const next = id ? newRun([...items.keys()], seed, order)! : labRun([...items.keys()], seed)
-    show(next)
-    if (id) saveRun(id, next)
+    if (id && !isNew(records)) openStart()
+    else begin()
+  }
+
+  function chosen() {
+    game?.refreshFinds()
+    sync()
+    if (id) saveRun(id, run)
   }
 
   /** Lab shortcut: change the engine state, then show it. */
@@ -201,6 +232,7 @@
     { label: 'Ngắm hố', run: () => look(true) },
     { label: 'Bỏ lượt', danger: true, run: () => (quit = true) },
     ...(id ? [{ label: 'Thư viện', run: () => go('/') }] : [
+      { label: 'Đổi mỏ và lối chơi', run: openStart },
       { label: 'Thử mọi quả bom', run: () => (picker = true) },
       { label: 'Lấy lại 4 quả bom', run: () => tweak(refill) },
       { label: 'Nạp đầy năng lượng', run: () => tweak(charge) },
@@ -220,16 +252,7 @@
   }
 
   function keys(e: KeyboardEvent) {
-    if (!ready || ask || paused || snap.offer || e.ctrlKey || e.metaKey || e.altKey) return
-    const dirs: Record<string, 0 | 1 | 2 | 3> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }
-    if (e.key in dirs && carrying >= 0) game?.turn(dirs[e.key])
-    else if (e.key === 'Escape') game?.cancelDrag()
-    else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) game?.explode()
-    else if (e.code === 'KeyQ') openQuestions()
-    else if (e.code === 'KeyX') shop = true
-    else if (e.code === 'KeyB') book = true
-    else return
-    e.preventDefault()
+    if (ready && !ask && !paused && !snap.offer) digKey(e, game, carrying, { ask: openQuestions, shop: () => (shop = true), book: () => (book = true) })
   }
 
   function test() {
@@ -239,12 +262,7 @@
 
   const stats = $derived.by(() => {
     void version
-    return !ready ? [] : [
-      { label: 'Câu đã thuộc', value: masteredCount(run.learn) },
-      { label: 'Bom đã dùng', value: run.stats.bombs },
-      { label: 'Ô đất đã phá', value: run.stats.broken },
-      { label: 'Chuỗi dài nhất', value: run.stats.bestStreak },
-    ]
+    return ready ? endStats(run) : []
   })
 
   onMount(() => {
@@ -267,7 +285,7 @@
         saved = await loadRun(id, [...items.keys()])
         if (gone) return
       }
-      const first = saved ?? (id ? newRun([...items.keys()], (Math.random() * 2 ** 31) | 0, order)! : labRun([...items.keys()]))
+      const first = saved ?? newOne()
       try {
         game = new Game(canvas, first, {
           acted,
@@ -277,6 +295,7 @@
           busy: (on) => (busy = on),
           carrying: (k) => (carrying = k),
           tapped: (k) => (inspect = inspect === k ? -1 : k),
+          preview: (n) => (peek = n),
         })
       } catch {
         failed = 'Trình duyệt này không vẽ được 3D (WebGL).'
@@ -285,17 +304,20 @@
       retheme()
       ready = true
       show(first)
-      if (id && !saved) saveRun(id, first)
+      if (id && !saved) {
+        if (isNew(records)) record(first)
+        else openStart()
+      }
       if (head && foot) for (const el of [field, head, foot]) ro.observe(el)
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-motion'] })
       ;(window as unknown as { __dig: unknown }).__dig = {
-        game, frames, run: () => run, sync, act, look, tweak, widen, records: () => records,
+        game, frames, run: () => run, sync, act, look, tweak, widen, records: () => records, start: begin, menu: openStart,
         // for the end-to-end script: the soak bot plays the real engine
         bot: () => import('../../core/dig/bot'),
       }
     }
     void start().catch(() => (failed = 'Không tải được bộ câu hỏi. Hãy kiểm tra mạng rồi mở lại.'))
-    const hide = () => { if (id && ready && document.visibilityState === 'hidden') saveRun(id, run) }
+    const hide = () => { if (id && ready && !opening && document.visibilityState === 'hidden') saveRun(id, run) }
     document.addEventListener('visibilitychange', hide)
     return () => {
       gone = true
@@ -309,14 +331,21 @@
 
 <svelte:window onpointerup={() => void decodeBlasts()} onkeydown={keys} />
 
-<div class="dig" bind:this={field} class:ready style:--night={NIGHT} style:--dock="{DOCK}px">
+<div class="dig" bind:this={field} class:ready style:--night={LOOKS[snap.biome].night} style:--dock="{DOCK}px">
   <canvas bind:this={canvas} aria-label="Hố đào"></canvas>
 
   <Hud
     bind:head bind:foot bind:purse gone={orbit} {ready} {busy} {coins} {bump} charges={snap.charges} part={snap.part} canAsk={snap.canAsk}
-    inv={snap.inv} slots={snap.slots} {carrying} armed={snap.armed} {menu} {art} {level}
+    inv={snap.inv} slots={snap.slots} {carrying} armed={snap.armed} {menu} art={bombArt} {level}
     onask={openQuestions} ondrag={(k, e) => game?.carry(k, e)} onboom={() => game?.explode()} onshop={() => (shop = true)} onbook={() => (book = true)}
-  />
+  >
+    {#snippet chips()}
+      {#if ready}<Chips biome={snap.biome} style={snap.style} depth={snap.depth} relics={snap.relics} contract={snap.contract} {art} />{/if}
+      {#if peek >= 0 && carrying >= 0}<span class="peek">+{peek} xu</span>{/if}
+    {/snippet}
+  </Hud>
+
+  {#if !orbit}<Notice {notes} ondone={() => (notes = notes.slice(1))} />{/if}
 
   {#if inspect >= 0 && snap.inv[inspect] && !orbit}
     <div class="tip"><BombInfo id={snap.inv[inspect]} lv={level(snap.inv[inspect])} last={run!.lastBomb} /><Button variant="quiet" onclick={() => (inspect = -1)}>Đóng</Button></div><!-- slop-ok: button variant -->
@@ -327,13 +356,15 @@
   {#if failed}<div class="note" role="alert"><p>{failed}</p><Button onclick={() => go('/')}>Thư viện</Button></div>{/if}
 
   <Overlays
-    bind:endBox {ask} {busy} {won} bind:quit {snap} {run} {stats} {level} {art} lab={!id}
-    onresolve={resolved} {act} onfresh={fresh} onstay={() => { winning = false; look(false) }} ontest={test}
+    bind:endBox {ask} {busy} {won} bind:quit {snap} {run} {stats} {level} art={bombArt} lab={!id} {opened}
+    onresolve={resolved} {act} oncontract={chosen} onfresh={fresh} onstay={() => { winning = false; look(false) }} ontest={test}
   />
+
+  {#if opening}<Start choices={opening.choices} today={opening.today} {records} {art} onstart={begin} />{/if}
 </div>
 
 <Sheets
-  {ready} bind:shop bind:book bind:prefs bind:picker bind:order lab={!id} {run} {version} {upgradable} {records} {art} {draw}
+  {ready} bind:shop bind:book bind:prefs bind:picker bind:order lab={!id} {run} {version} {upgradable} {records} art={bombArt} pics={art}
   onbuy={purchase} ongive={(type) => { picker = false; tweak((r) => give(r, type)) }}
 />
 
@@ -352,6 +383,7 @@
   }
   .tip > :global(.info) { justify-self: stretch; }
   @media (min-width: 900px) { .tip { left: auto; right: calc(var(--dock) + 16px); bottom: 16px; width: 360px; } }
+  .peek { justify-self: center; padding: 4px 12px; border-radius: 99px; background: var(--raised); color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
   .done { position: absolute; left: 0; right: 0; bottom: calc(16px + var(--safe-b)); display: grid; place-items: center; }
   .note { position: absolute; inset: 30% 16px auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; text-align: center; color: #f4ecff; }
   /* Portrait only (docs/DESIGN.md "Screen"): a phone on its side is asked to turn back. */

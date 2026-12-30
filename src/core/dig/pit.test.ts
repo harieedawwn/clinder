@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { WORLD } from './config'
 import { SHAPE_BY_ID, SHAPES, SIZES } from './pieces'
 import { canPlace, fitsAnywhere, fullRuns, lineMap, occupancy, simulate } from './pit'
-import { area, FLOOR, genWorld, LAYERS, DIRT, ORE } from './terrain'
+import { genWorld } from './gen'
+import { area, FLOOR, LAYERS, DIRT, ORE } from './terrain'
 import { at, carve, rockWorld } from './testkit'
 
 // an irregular pit:   # # # . # #

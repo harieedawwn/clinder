@@ -1,12 +1,10 @@
 <script lang="ts">
-  // A bomb slowly turning; drag to turn it by hand. Draws only while it is on screen.
-  import type { BombId, Lv } from '../../core/dig/bombs'
-
-  let { id, lv, still, draw }: {
-    id: BombId
-    lv: Lv
+  // A bomb or a find slowly turning; drag to turn it by hand. Draws only while it is on screen.
+  let { still, draw, label }: {
     still: boolean
-    draw: (id: BombId, lv: Lv, px: number, yaw: number) => ImageData
+    /** A new function means a new thing to show. */
+    draw: (px: number, yaw: number) => ImageData
+    label: string
   } = $props()
 
   const PX = 260
@@ -14,7 +12,7 @@
   let yaw = 0.3
   let held: number | null = null
 
-  const paint = () => canvas.getContext('2d')!.putImageData(draw(id, lv, PX, yaw), 0, 0)
+  const paint = () => canvas.getContext('2d')!.putImageData(draw(PX, yaw), 0, 0)
 
   $effect(() => {
     let raf = 0
@@ -46,7 +44,7 @@
   bind:this={canvas}
   width={PX}
   height={PX}
-  aria-label="Hình quả bom đang xoay"
+  aria-label={label}
   onpointerdown={(e) => { held = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) }}
   onpointermove={move}
   onpointerup={() => (held = null)}

@@ -2,9 +2,9 @@
 // steel casings, ink. Warm and short; blasts are recordings (blasts.ts).
 import { audio, body, sweep, thock, tick } from '../sound'
 
-export type DigCue = 'pick' | 'place' | 'nope' | 'clear' | 'charge' | 'full' | 'coin' | 'arm' | 'fuse' | 'drill' | 'suck' | 'pop'
+export type DigCue = 'pick' | 'place' | 'nope' | 'clear' | 'charge' | 'full' | 'coin' | 'arm' | 'fuse' | 'drill' | 'suck' | 'pop' | 'chest' | 'relic' | 'sand' | 'splash' | 'fossil'
 
-const GAP: Partial<Record<DigCue, number>> = { coin: 45, pop: 35, pick: 40, place: 40, nope: 120 }
+const GAP: Partial<Record<DigCue, number>> = { coin: 45, pop: 35, pick: 40, place: 40, nope: 120, sand: 90, splash: 120 }
 const last = new Map<DigCue, number>()
 
 const RECIPES: Record<DigCue, (t: number, n: number) => void> = {
@@ -26,6 +26,15 @@ const RECIPES: Record<DigCue, (t: number, n: number) => void> = {
   drill: (t) => { sweep(t, 90, 260, 0.55, 0.5); for (let i = 0; i < 15; i++) { const at = t + 0.55 * (i / 15) ** 0.8; tick(at, { freq: 900 + i * 60, q: 0.7, dur: 0.018, gain: 0.32 }); body(at, { freq: 92 + i * 3, decay: 0.035, gain: 0.22, tone: 500 }) } },
   // air drawn in: wide noise climbing, cut dead at the end
   suck: (t) => { sweep(t, 120, 900, 0.95, 0.7); sweep(t + 0.35, 300, 2400, 0.6, 0.35); body(t, { freq: 58, drop: 0.8, decay: 0.95, gain: 0.5, tone: 260 }) },
+  // latch, then the lid thumping back and the coins inside shifting
+  chest: (t) => { thock(t, 196, 0.05, 0.45, 2800, 1500); thock(t + 0.09, 112, 0.11, 0.6, 1800, 800); for (let i = 0; i < 3; i++) tick(t + 0.13 + i * 0.034, { freq: 4700 + i * 500, q: 3, dur: 0.014, gain: 0.18 }) },
+  // a heavy thing set on the counter, with a short two-note lift
+  relic: (t) => { thock(t, 130, 0.09, 0.55, 2200, 900); body(t + 0.05, { freq: 392, decay: 0.16, gain: 0.3, tone: 1600 }); body(t + 0.16, { freq: 587, decay: 0.24, gain: 0.26, tone: 1900 }) },
+  // grains sliding
+  sand: (t) => { sweep(t, 2600, 700, 0.3, 0.22); for (let i = 0; i < 7; i++) tick(t + i * 0.033, { freq: 1500 + Math.random() * 1400, q: 0.8, dur: 0.012, gain: 0.14 }) },
+  splash: (t) => { sweep(t, 500, 2200, 0.18, 0.35); for (let i = 0; i < 4; i++) body(t + 0.03 + i * 0.05, { freq: 320 + i * 70, drop: 0.7, decay: 0.05, gain: 0.22, tone: 1400 }) },
+  // stone on stone, brushed clean
+  fossil: (t) => { thock(t, 260, 0.04, 0.4, 3200, 1800); sweep(t + 0.05, 1800, 3400, 0.14, 0.12); thock(t + 0.21, 190, 0.07, 0.4, 2400, 1200) },
 }
 
 /** `n`: charge number, combo length or the index of a tile, which lifts the pitch a little. */

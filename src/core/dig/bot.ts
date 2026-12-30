@@ -1,12 +1,14 @@
 // Test helper: players for the soak runs. "careful" answers 80% right and thinks; "random" answers 25% and does not.
-import { planBomb, type Dir } from './bombs'
-import { levelOf } from './blast'
+import type { Dir } from './bombs'
+import { levelOf, planFor } from './blast'
+import { pickContract } from './contracts'
 import { isStuck } from './flow'
 import { SHAPE_BY_ID } from './pieces'
 import { cellIndices, lineMap, occupancy, positions, simulate } from './pit'
 import { answer, canBurst, startBurst } from './quiz'
 import { int, makeRng, next, type Rng } from './rng'
 import { arm, explode, place } from './run'
+import { mods } from './perks'
 import { buy, choose } from './shop'
 import { FLOOR } from './terrain'
 import type { DigEvent, RunState } from './types'
@@ -55,14 +57,14 @@ function moves(run: RunState): Move[] {
 /** The drop that frees and breaks the most. */
 function bombSpot(run: RunState, index: number): { at: number; dir: Dir } {
   const type = run.inv[index]
-  const copy = type === 'nhanban' ? run.lastBomb : null
+  const m = mods(run)
   let best = { at: -1, dir: 0 as Dir, value: -1 }
   const floor: number[] = []
   for (let i = 0; i < run.world.kind.length; i++) if (run.world.kind[i] === FLOOR && !run.armed.some((b) => b.at === i)) floor.push(i)
   const step = Math.max(1, Math.floor(floor.length / 30))
   for (let k = 0; k < floor.length; k += step) {
     for (const dir of [0, 1, 2, 3] as Dir[]) {
-      const plan = planBomb(run.world, type, floor[k], dir, levelOf(run, type), copy)
+      const plan = planFor(run, type, floor[k], dir, levelOf(run, type), type === 'nhanban' ? run.lastBomb : null, m)
       let value = 0
       for (const [i, d] of plan.hits) value += run.world.kind[i] === FLOOR ? (run.world.ink[i] ? 1 : 0) : Math.min(d, run.world.hp[i])
       if (value > best.value) best = { at: floor[k], dir, value }
@@ -75,6 +77,7 @@ function bombSpot(run: RunState, index: number): { at: number; dir: Dir } {
 export function botStep(run: RunState, bot: Bot): DigEvent[] | null {
   if (run.status !== 'playing') return null
   const careful = bot.kind === 'careful'
+  if (run.contracts.length) return pickContract(run, int(bot.rng, run.contracts.length))
   if (run.ask) return answer(run, next(bot.rng) < (careful ? 0.8 : 0.25) ? 1 : 0)
   if (run.offer) {
     const pick = careful ? 0 : int(bot.rng, run.offer.choices.length)
@@ -84,6 +87,7 @@ export function botStep(run: RunState, bot: Bot): DigEvent[] | null {
   if (careful) {
     if (canBurst(run) && (run.charges >= 3 || !options.length)) return startBurst(run)
     if (run.coins >= 30 && run.slots < 4) buy(run, 'slot')
+    if (run.shelf && run.coins >= 45) buy(run, 'relic')
     const crowded = occupancy(run.world, run.armed).reduce((n, v, i) => n + (v && run.world.kind[i] === FLOOR ? 1 : 0), 0)
     const area = run.world.kind.filter((k) => k === FLOOR).length
     if (run.armed.length) return explode(run)

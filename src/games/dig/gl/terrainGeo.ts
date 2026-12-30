@@ -1,9 +1,11 @@
 // One column shape per terrain kind: a rounded block plus the small things that lie on it. Heights are relative to the
 // column's top, which the vertex shader places, so peeling a layer never distorts the bevels.
 import * as THREE from 'three'
-import { CORE, DIRT, GRAVEL, ICE, METAL, ORE, STONE } from '../../../core/dig/terrain'
+import type { BiomeId } from '../../../core/dig/biomes'
+import { CORE, DIRT, GRAVEL, HOT, ICE, METAL, MUSH, ORE, SAND, STONE, WALL } from '../../../core/dig/terrain'
 import { ball, box, build, crystal, part, rand, rock, tube } from './geo'
 import { GOLD } from './palette'
+import { props, type Variant } from './props'
 
 /** Which vertices show: the block itself, things that go with the first layer, things that stay to the end. */
 export const PART = { block: 0, loose: 1, fixed: 2 } as const
@@ -64,27 +66,28 @@ const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0, r
   return g
 }
 
-function details(kind: number): THREE.BufferGeometry[] {
+function details(kind: number, biome: BiomeId): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = []
   const rnd = rand(kind * 977 + 5)
   const spot = (r: number): [number, number] => [(rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r]
-  if (kind === DIRT) {
-    // round clover cushions, a flower on one variant, a mushroom on another
-    for (let v = 1; v <= 3; v++) {
-      const [x, z] = spot(0.17)
-      for (let k = 0; k < 3; k++) {
-        const r = [0.16, 0.12, 0.09][k]
-        out.push(tag(part(ball(r, 2).scale(1, 0.72, 1).translate(x + [0, 0.14, -0.1][k], r * 0.28, z + [0, 0.05, 0.11][k]), ['#6cc06b', '#5bb265', '#82d077'][k]), PART.loose, v))
-      }
-    }
-    const petals = (x: number, z: number, c: string) => {
-      for (let k = 0; k < 5; k++) out.push(tag(part(ball(0.052, 1).scale(1, 0.55, 1).translate(x + Math.cos(k * 1.257) * 0.066, 0.1, z + Math.sin(k * 1.257) * 0.066), c), PART.loose, 2))
-      out.push(tag(part(ball(0.042, 1).translate(x, 0.12, z), GOLD), PART.loose, 2))
-    }
-    petals(-0.2, 0.22, '#ffe9f1')
-    out.push(tag(part(tube(0.04, 0.052, 0.13, 10).translate(0.24, 0.06, 0.2), '#fff0dc'), PART.loose, 3))
-    out.push(tag(part(ball(0.11, 2).scale(1, 0.7, 1).translate(0.24, 0.14, 0.2), '#e8574f', { gloss: 0.6 }), PART.loose, 3))
-    for (const [x, z] of [[0.2, 0.16], [0.29, 0.21], [0.22, 0.27]]) out.push(tag(part(ball(0.022, 1).translate(x, 0.205, z), '#fff0dc'), PART.loose, 3))
+  // the soft ground wears the mine's own props
+  if (kind === DIRT || kind === SAND) {
+    for (let v = 1; v <= 3; v++) for (const g of props(biome, v as Variant)) out.push(tag(g, PART.loose, v))
+  } else if (kind === HOT) {
+    for (const [x, z, a] of [[-0.14, -0.1, 0.5], [0.12, 0.02, -0.5], [-0.02, 0.2, 1.1]]) out.push(tag(part(box(0.3, 0.03, 0.045, 0.012, 1).rotateY(a).translate(x, 0.008, z), '#ff7a22', { glow: 1 }), PART.loose))
+    for (let v = 1; v <= 2; v++) out.push(tag(part(rock(0.12, v * 11, 0, 0.3).scale(1, 0.7, 1).translate(v === 1 ? 0.14 : -0.16, 0.05, -0.12), '#2c1a2a', { flat: true }), PART.loose, v))
+    out.push(tag(part(ball(0.06, 1).translate(0.18, 0.02, 0.16), '#ffd35a', { glow: 1 }), PART.loose, 3))
+  } else if (kind === WALL) {
+    // two courses of dressed stone
+    for (const [x, z, w, c] of [[-0.21, -0.2, 0.4, '#d0b07c'], [0.22, -0.2, 0.4, '#b9955f'], [-0.3, 0.2, 0.22, '#c2a06c'], [0.11, 0.2, 0.6, '#d8ba86']] as const)
+      out.push(tag(part(box(w, 0.1, 0.36, 0.035, 1).translate(x, 0.02, z), c), PART.loose))
+    out.push(tag(part(ball(0.07, 1).scale(1.4, 0.5, 1).translate(-0.2, 0.08, 0.1), '#6e9c48'), PART.loose, 2))
+  } else if (kind === MUSH) {
+    // the mushroom is the cell: it stays until the ground goes
+    out.push(tag(part(tube(0.13, 0.17, 0.22, 14).translate(0, 0.1, 0), '#ffeed8'), PART.fixed))
+    out.push(tag(part(ball(0.4, 2).scale(1, 0.6, 1).translate(0, 0.3, 0), '#3fe0d0', { gloss: 0.8, glow: 0.45 }), PART.fixed))
+    out.push(tag(part(tube(0.34, 0.3, 0.05, 20).translate(0, 0.21, 0), '#d8fff6', { glow: 0.8 }), PART.fixed))
+    for (const [x, z, r] of [[-0.18, -0.12, 0.07], [0.19, -0.02, 0.055], [-0.02, 0.2, 0.06], [0.08, -0.22, 0.04]]) out.push(tag(part(ball(r, 1).scale(1, 0.5, 1).translate(x, 0.3 + Math.sqrt(Math.max(0, 0.16 - x * x - z * z)) * 0.6, z), '#ffffff', { glow: 1 }), PART.fixed))
   } else if (kind === GRAVEL) {
     // a few smooth river stones, not a scatter of crumbs
     const tones = ['#d29a78', '#7a5a74', '#c4866a']
@@ -124,7 +127,7 @@ function details(kind: number): THREE.BufferGeometry[] {
   return out
 }
 
-export function columnGeometry(kind: number): THREE.BufferGeometry {
-  const soft = kind === METAL ? 0.085 : kind === ICE || kind === CORE ? 0.1 : 0.13
-  return build([block(0.482, soft + 0.05, soft), ...details(kind)])
+export function columnGeometry(kind: number, biome: BiomeId): THREE.BufferGeometry {
+  const soft = kind === METAL || kind === WALL ? 0.085 : kind === ICE || kind === CORE ? 0.1 : 0.13
+  return build([block(0.482, soft + 0.05, soft), ...details(kind, biome)])
 }

@@ -3,6 +3,7 @@ import type { Plan } from './bombs'
 import { lineMap } from './pit'
 import { emptyWorld, FLOOR, setCell, STONE, type World } from './terrain'
 import { newRun } from './run'
+import { serialize } from './save'
 import type { DigEvent, RunState } from './types'
 
 export const IDS = Array.from({ length: 12 }, (_, i) => `q${i + 1}`)
@@ -63,4 +64,13 @@ export const PIT = ['####', '####', '####', '####']
 /** Fill the tray with exactly these shapes. */
 export const give = (run: RunState, ...ids: string[]) => {
   run.tray = [0, 1, 2].map((i) => (ids[i] ? { id: ids[i], ink: 2 } : null))
+}
+
+/**
+ * A test run's state carried into a full-size world, as a save: the rules tests play on 24×24 boards, saves are
+ * only ever WORLD-sized.
+ */
+export function savable(run: RunState): string {
+  const full = newRun(IDS, 1)!.world
+  return serialize({ ...run, world: full, armed: [], contract: run.contract && { ...run.contract, at: 0 } })
 }
