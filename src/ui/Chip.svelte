@@ -10,10 +10,10 @@
 
 <style>
   .chip {
-    min-height: 40px; max-width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
-    font-size: var(--fs-sm); color: var(--ink); background: var(--surface); text-align: left; overflow-wrap: anywhere;
+    min-height: 40px; max-width: 100%; padding: 0 12px; border-radius: var(--r-chip);
+    font-size: var(--fs-sm); color: var(--ink); background: var(--well); text-align: left; overflow-wrap: anywhere;
     transition: background-color var(--t-std) var(--ease-out), color var(--t-std) var(--ease-out);
   }
-  .chip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .chip.on { background: var(--accent); color: var(--on-accent); }
   .chip :global(.num) { font-weight: 600; }
 </style>

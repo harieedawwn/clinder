@@ -2,6 +2,7 @@
   // Mode choice + start/resume buttons for one set; used by the library sheet and the standalone player.
   import type { Snippet } from 'svelte'
   import { kindCounts, sectionCounts, selectItems, STUDY_KINDS } from '../../core/attempt'
+  import { bloom } from '../../lib/motion'
   import { blockItems } from '../../core/blocks/pool'
   import { mindCards } from '../../core/mindcards'
   import { availableModes, type ModeInfo } from '../../modes/registry'
@@ -106,7 +107,10 @@
     go(`/play/${entry.id}`)
   }
 
+  let panel: HTMLDivElement
+
   function start(fresh: boolean) {
+    bloom(panel.querySelector<HTMLElement>(`[data-mode='${mode.id}']`))
     const run = mode.run
     if (run.kind === 'route') {
       onstart?.()
@@ -130,7 +134,7 @@
   }
 </script>
 
-<div class="panel">
+<div class="panel" bind:this={panel}>
   <div class="head">
     <p class="meta">
       {#if entry.subject}<span>{entry.subject}</span>{/if}
@@ -145,7 +149,7 @@
   </div>
   <div class="modes">
     <h3>Chọn cách học</h3>
-    <ModeList {modes} {info} bind:value={sel} />
+    <ModeList {modes} bind:value={sel} />
     {#if mode?.id === 'cards' && mindCount > 0 && studyCount > 0}<div class="mind"><Switch bind:checked={mindOn} label="Thẻ từ sơ đồ" /></div>{/if}
   </div>
   {#if quiz && mode?.options}
@@ -183,8 +187,8 @@
   .opts > :global(.opts) { justify-self: stretch; }
   .extra:empty { display: none; }
   .bar {
-    position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
-    padding: 12px 0 calc(8px + var(--bar-safe, 0px)); background: var(--surface); border-top: 1px solid var(--line);
+    position: sticky; bottom: -24px; z-index: 1; margin: 0 -20px -24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+    padding: 12px 20px calc(16px + var(--bar-safe, 0px)); background: var(--raised); border-top: 1px solid var(--hair);
   }
   .sum { flex: 1 1 8rem; min-width: 0; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
   .go { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
@@ -195,7 +199,7 @@
       grid-template-areas: 'head opts' 'modes opts' 'toc opts' 'key opts' '. opts' 'extra bar';
     }
     .head { grid-area: head } .modes { grid-area: modes } .opts { grid-area: opts } .toc { grid-area: toc }
-    .extra { grid-area: extra } .bar { grid-area: bar; position: static; border-top: 0; padding-top: 0 }
+    .extra { grid-area: extra } .bar { grid-area: bar; position: static; margin: 0; border-top: 0; padding: 0; background: none }
     .keybtn { grid-area: key }
   }
 </style>

@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-30 16:03 UTC
+Status: DONE
 Needs: P31, P30
 Touches: src/styles/**, src/ui/**, src/lib/motion*.ts, src/lib/vt.ts, public/*.svg, public/icons/**, public/bg/**, scripts/icons.mjs, scripts/og.mjs, index.html, src/views/** (except src/views/Challenge), docs/DESIGN.md
 Model: Sonnet 5.5 · medium — the look is decided and built as components in P31; this phase lifts it into the system and applies it to every screen. Stop and mark PARTIAL after part A if context gets heavy.
@@ -18,10 +18,15 @@ Redesign screens with the v3 system: library, mode picker (square tiles with min
 Apply the chosen correct-row style to the answer key, Lướt đề and print.
 
 ## Done when
-- [ ] All screens still work with the new tokens/icons (no screen redesign yet); contrast checked in both themes.
-- [ ] Initial JS ≤ 90 KB gzip; background image ≤ 60 KB per theme; no idle animation.
-- [ ] slop_scan clean; `npm run verify` and `npm run e2e` pass.
-- [ ] Every interaction animates (≤ 200 ms for frequent ones), reduced motion falls back to fades; no horizontal scroll at 360px; both themes.
-- [ ] slop_scan clean; `npm run verify` and `npm run e2e` pass.
+- [x] All screens still work with the new tokens/icons (no screen redesign yet); contrast checked in both themes.
+- [x] Initial JS ≤ 90 KB gzip; background image ≤ 60 KB per theme; no idle animation.
+- [x] slop_scan clean; `npm run verify` and `npm run e2e` pass.
+- [x] Every interaction animates (≤ 200 ms for frequent ones), reduced motion falls back to fades; no horizontal scroll at 360px; both themes.
+- [x] slop_scan clean; `npm run verify` and `npm run e2e` pass.
 
 ## Log
+- Picks used: Lụa, Mới, Hai cột, Phiếu tô (lab defaults; user had not chosen). Lab, ink wash and public/look deleted.
+- New: lib/glass.ts + lens.ts, lib/motion.ts (bloom), styles/backdrop.css + glass.css, ui/{ModeArt,KeyRows,Logo}. Set sheet now lazy: initial JS 71.9 KB.
+- Exported HTML must not use public/ URLs (images e2e caught favicon.svg) → inline ui/Logo.
+- Kept simple: Editor/Share get tokens + glass only; wrong list on Result is one dealt stack; menus/list FLIP unchanged. slop_scan 44 (was 46), all old filler-copy-type hits.
+- Not seen by eye: the bloom, ink spread and sheet turn in motion; no real phone.

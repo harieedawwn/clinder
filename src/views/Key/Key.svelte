@@ -8,7 +8,7 @@
   import { getSet } from '../../state/library.svelte'
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
-  import Mark from '../../ui/Mark.svelte'
+  import KeyRows from '../../ui/KeyRows.svelte'
   import Segmented from '../../ui/Segmented.svelte'
   import { loadPrefs } from '../Home/startPrefs'
   import { keyPrompt, keyRows } from './key'
@@ -53,13 +53,7 @@
         <li>
           <p class="q"><span class="n num">{n + 1}.</span> <Rich src={keyPrompt(it, answers)} /></p>
           {#if rows.length}
-            <ul class="rows">
-              {#each rows as r, i (i)}
-                <li class:good={r.good}>
-                  {#if r.good}<Mark strong><Rich inline src={r.text} /></Mark>{:else}<Rich inline src={r.text} />{/if}
-                </li>
-              {/each}
-            </ul>
+            <KeyRows kind={it.kind} {rows} />
           {/if}
           {#if answers && it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
         </li>
@@ -82,8 +76,7 @@
   .q { display: flex; gap: 8px; font-weight: 600; }
   .q > :global(*:last-child) { min-width: 0; overflow-wrap: anywhere; }
   .n { flex: none; }
-  .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; list-style: none; margin: 8px 0 0 24px; padding: 0; overflow-wrap: anywhere; }
-  .explain { margin: 8px 0 0 24px; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .explain { margin-top: 8px; padding: 12px 16px; border-radius: var(--r-ctl); background: var(--well); color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
   @media print {
     @page { size: A4; margin: 18mm; }
@@ -92,9 +85,6 @@
     .key { max-width: none; padding: 0; color: #000; }
     .explain { color: #000; }
     li { break-inside: avoid; }
-    /* Highlighter backgrounds don't print: mark the right answers with a tick and bold. */
-    .rows li.good { font-weight: 700; }
-    .rows li.good::before { content: '✓ '; }
     ol > li { break-inside: avoid; }
   }
 </style>

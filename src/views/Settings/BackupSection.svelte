@@ -28,7 +28,7 @@
 </section>
 
 <style>
-  section { padding: 12px 0; border-top: 1px solid var(--line); }
+  section { margin-top: 12px; padding: 16px; border-radius: 18px; background: var(--well); }
   h3 { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: 12px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 </style>

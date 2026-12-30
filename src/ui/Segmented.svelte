@@ -34,16 +34,16 @@
 <style>
   .seg {
     position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr);
-    padding: 3px; border-radius: var(--r-ctl); background: var(--bg); border: 1px solid var(--line);
+    padding: 4px; border-radius: var(--r-ctl); background: var(--well);
   }
   .thumb {
-    position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n));
-    border-radius: var(--r-chip); background: var(--raised); box-shadow: var(--shadow);
+    position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n));
+    border-radius: var(--r-chip); background: var(--accent);
     transform: translateX(calc(100% * var(--i))); transition: transform var(--t-std) var(--ease-out);
   }
   button {
-    position: relative; min-height: 40px; padding: 0 4px; border-radius: var(--r-chip);
+    position: relative; min-height: 44px; min-width: 0; padding: 0 4px; white-space: nowrap; border-radius: var(--r-chip);
     font-size: var(--fs-sm); color: var(--muted); transition: color var(--t-std) var(--ease-out);
   }
-  button[aria-checked='true'] { color: var(--ink); font-weight: 600; }
+  button[aria-checked='true'] { color: var(--on-accent); font-weight: 600; }
 </style>

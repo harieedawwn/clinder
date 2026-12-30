@@ -1,5 +1,6 @@
 <!-- Home navigation: left rail of divider tabs (≥1024px) and a bottom bar with the same actions (below). -->
 <script lang="ts">
+  import Logo from '../../ui/Logo.svelte'
   import { fullscreen, toggleFullscreen } from '../../lib/fullscreen.svelte'
   import { play } from '../../lib/sound'
   import { go, router } from '../../state/router.svelte'
@@ -19,7 +20,7 @@
 </script>
 
 <nav class="rail" aria-label="Điều hướng">
-  <a class="word" href="#/">clinder</a>
+  <a class="word" href="#/"><Logo size={32} />clinder</a>
   <div class="tabs">
     {#each tabs as t (t.path)}
       <button class="tab press" aria-current={t.on(route) ? 'page' : undefined} onclick={() => nav(t.path)}>
@@ -47,7 +48,8 @@
   .bottom {
     position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
     padding: 6px max(8px, var(--safe-r)) calc(6px + var(--safe-b)) max(8px, var(--safe-l));
-    background: var(--bg); border-top: 1px solid var(--line);
+    border-top: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--raised) 92%, transparent);
   }
   .item {
     flex: 1; max-width: 160px; min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 2px;
@@ -60,9 +62,9 @@
     .bottom { display: none; }
     .rail {
       position: fixed; z-index: 10; top: 0; bottom: 0; left: 0; width: 248px; display: flex; flex-direction: column;
-      padding: 20px 16px calc(16px + var(--safe-b)) calc(24px + var(--safe-l)); border-right: 1px solid var(--line); background: var(--bg);
+      padding: 20px 16px calc(16px + var(--safe-b)) calc(24px + var(--safe-l)); border-right: 1px solid var(--hair);
     }
-    .word { font-size: var(--fs-xl); font-weight: 600; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; margin-bottom: 32px; }
+    .word { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 600; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; margin-bottom: 32px; }
     .tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .tab { text-align: left; min-height: 44px; padding: 0 8px; font-size: var(--fs-md); font-weight: 600; color: var(--muted); border-radius: var(--r-chip); }
     .tab[aria-current='page'] { color: var(--ink); }

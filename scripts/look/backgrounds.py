@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-rendered page backgrounds for the v3 look: silk and ink wash, light and dark (docs/spec/v3-look.md §1).
+"""Pre-rendered silk page backgrounds, light and dark → public/bg (docs/DESIGN.md).
 Light pictures sit on pure white and are laid over --bg with `multiply`; dark ones sit on pure black with `screen`.
 So one picture takes the tint of every palette, and its left and bottom edges vanish into the page.
 Run: python3 scripts/look/backgrounds.py [outdir]   (needs numpy, pillow)"""
@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 1600, 1200
-OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parents[2] / 'public/look')
+OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parents[2] / 'public/bg')
 y, x = np.mgrid[0:H, 0:W] / H
 right = W / H - x  # distance from the right edge
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
@@ -62,20 +62,6 @@ def reach(edge):
     return 1 - step(.30, edge, d)
 
 
-def wash(seed, cx, cy, radius, stretch):
-    """One drop of ink on wet paper: (body 0..1, drying rim 0..1). Where the paper was still wet the edge feathers and has no rim."""
-    r = np.hypot((right - cx) * stretch, (y - cy) / stretch)
-    d = radius * (1 + .60 * (fbm(seed, 2, 6) - .5) + .10 * (fbm(seed + 40, 11, 4) - .5)) - r
-    wet = step(.42, .66, noise(seed + 50, 3))
-    body = step(-.10 * wet, .010 + .16 * wet, d)
-    body *= .30 + .70 * np.exp(-np.clip(d, 0, None) * 2.2) + .55 * (fbm(seed + 20, 3, 6) - .5)
-    rim = step(0, .005, d) * np.exp(-np.clip(d - .003, 0, None) / .009) * (1 - wet)
-    # Older rims further in: the drop dried in pulses.
-    e = d - .07 - .05 * noise(seed + 60, 4)
-    rim += .35 * step(0, .006, e) * np.exp(-np.clip(e, 0, None) / .03) * (1 - wet)
-    return np.clip(body, 0, 1), np.clip(rim * (.25 + .9 * noise(seed + 30, 5)), 0, 1)
-
-
 def save(name, img, quality):
     # Sub-level dither keeps the long soft ramps free of bands.
     img = np.clip(img, 0, 1) * 255 + np.random.default_rng(1).random((H, W, 1)) - .5
@@ -90,22 +76,9 @@ def main():
     m = reach(1.02)[..., None]
     cloth = ramp(shade, [(0, '#9C8F86'), (.28, '#CDBFB1'), (.5, '#EFE6D9'), (.72, '#FBF6EE'), (1, '#FFFFFF')])
     cloth = cloth + (1 - cloth) * gloss[..., None] * .8
-    save('silk-light', 1 - (1 - cloth) * m * .85, 93)
+    save('light', 1 - (1 - cloth) * m * .85, 93)
     night = ramp(shade, [(0, '#000000'), (.4, '#0B0D13'), (.6, '#1B1F2B'), (1, '#39415A')]) + rgb('#7C8CB8') * gloss[..., None] * .55
-    save('silk-dark', night * m, 93)
-
-    paper, dark = np.ones((H, W, 3)), np.zeros((H, W, 3))
-    drops = [
-        (71, .10, -.10, .62, 1.25, '#7CC6CC', '#174A55'), (23, -.10, .22, .60, .86, '#86AEEF', '#214A92'),
-        (37, .02, -.02, .44, .95, '#5D74DE', '#3548A8'),
-    ]
-    for seed, cx, cy, radius, stretch, day, night_c in drops:
-        body, rim = wash(seed, cx, cy, radius, stretch)
-        k = np.clip(body * .52 + rim * .30, 0, 1)[..., None]
-        paper *= 1 - k * (1 - rgb(day))
-        dark = 1 - (1 - dark) * (1 - np.clip(body * .46 + rim * .34, 0, 1)[..., None] * rgb(night_c))
-    save('ink-light', paper, 88)
-    save('ink-dark', dark, 88)
+    save('dark', night * m, 93)
 
 
 main()

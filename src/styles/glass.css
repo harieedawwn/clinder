@@ -1,0 +1,13 @@
+/* Glass: floating layers only (sheets, menus, toolbars), never behind question text. Tier set on <html> by lib/glass.ts. */
+.glass { position: relative; background: var(--raised); box-shadow: inset 0 0 0 1px var(--rim); }
+.glass::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--rim-top), inset 0 -1px 0 var(--rim-low);
+}
+[data-glass='blur'] .glass, [data-glass='lens'] .glass {
+  background: color-mix(in srgb, var(--raised) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+  backdrop-filter: blur(28px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+}
+[data-glass='lens'] .glass { backdrop-filter: var(--lens, blur(28px) saturate(1.4)); /* slop-ok: user asked for glass on floating layers */ }
+

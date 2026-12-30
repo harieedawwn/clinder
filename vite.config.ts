@@ -30,7 +30,7 @@ export default defineConfig({
       registerType: 'prompt',
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,md,txt,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,webp,md,txt,json,webmanifest}'],
         globIgnores: ['**/node_modules/**'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/player\.html$/],

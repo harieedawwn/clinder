@@ -1,47 +1,6 @@
-// Glass tiers (docs/spec/v3-look.md "Glass"): solid → blur → lens (Chromium desktop: the rim bends what is behind it). slop-ok: user asked
-import { reduced } from './motion'
-
-type Tier = 'solid' | 'blur' | 'lens' // slop-ok: user asked for glass on floating layers
+// Glass rim refraction (docs/DESIGN.md "Glass"). slop-ok: user asked
 const RIM = 14
 const BEND = 6 // px at the very edge
-
-interface Brands { userAgentData?: { brands: { brand: string }[] } }
-
-function best(): Tier {
-  if (matchMedia('(prefers-reduced-transparency: reduce)').matches) return 'solid'
-  if (!CSS.supports('backdrop-filter', 'blur(1px)') && !CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) return 'solid' // slop-ok: user asked
-  const chromium = (navigator as Navigator & Brands).userAgentData?.brands.some((b) => b.brand === 'Chromium')
-  return chromium && matchMedia('(hover: hover) and (pointer: fine)').matches ? 'lens' : 'blur'
-}
-
-export const glass = $state({ tier: 'solid' as Tier })
-
-export function startGlass(): () => void {
-  const query = matchMedia('(prefers-reduced-transparency: reduce)')
-  const set = () => (glass.tier = best())
-  set()
-  query.addEventListener('change', set)
-  return () => query.removeEventListener('change', set)
-}
-
-let probed = false
-/** Watches the first glass surface open; a slow device drops one tier at a time, down to solid. */
-export function probe(): void {
-  if (probed || glass.tier === 'solid' || reduced()) return
-  probed = true
-  const frames: number[] = []
-  let last = 0
-  const tick = (t: number) => {
-    if (last) frames.push(t - last)
-    last = t
-    if (frames.length < 16) return void requestAnimationFrame(tick)
-    const median = frames.sort((a, b) => a - b)[8]
-    if (median <= 20) return
-    glass.tier = glass.tier === 'lens' ? 'blur' : 'solid'
-    probed = false // look again next time: the lower tier may be slow too
-  }
-  requestAnimationFrame(tick)
-}
 
 /** Displacement map for a rounded rect: red/green = direction, blue = how much of the rim shows. */
 function map(w: number, h: number, radius: number): string {
@@ -68,9 +27,8 @@ function map(w: number, h: number, radius: number): string {
 }
 
 let nextId = 0
-/** Action: keeps a refraction filter sized to `node`; CSS uses it only while the tier is `lens`. Radius in px. */
-export function lens(node: HTMLElement, radius: number) {
-  if (best() !== 'lens') return
+/** Keeps a refraction filter sized to `node`; CSS uses it only while the tier is `lens`. Returns the cleanup. */
+export function refract(node: HTMLElement, radius: number): () => void {
   const id = `lens-${nextId++}`
   const holder = document.createElement('div')
   holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'
@@ -92,5 +50,5 @@ export function lens(node: HTMLElement, radius: number) {
   }
   const watch = new ResizeObserver(build)
   watch.observe(node)
-  return { destroy() { watch.disconnect(); holder.remove() } }
+  return () => { watch.disconnect(); holder.remove() }
 }

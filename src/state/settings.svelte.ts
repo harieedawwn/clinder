@@ -2,11 +2,11 @@
 import { get, set } from 'idb-keyval'
 
 export const THEMES = [
-  { id: 'sang', name: 'Sáng', bg: '#F4F5F7', accent: '#2B59C3', mark: '#FFE27A' },
-  { id: 'la', name: 'Lá', bg: '#ECF0EA', accent: '#3B7149', mark: '#F3D98B' },
-  { id: 'dao', name: 'Đào', bg: '#F7EDEA', accent: '#A34740', mark: '#FFD9A8' },
-  { id: 'oai', name: 'Oải hương', bg: '#EEECF6', accent: '#6752BC', mark: '#FFE48A' },
-  { id: 'dem', name: 'Đêm', bg: '#121416', accent: '#E3B15C', mark: '#6B5622' },
+  { id: 'sang', name: 'Sáng', bg: '#F6F3EC', accent: '#21409F', mark: '#FFE070' },
+  { id: 'la', name: 'Lá', bg: '#F0F1E8', accent: '#235C43', mark: '#F5DA7E' },
+  { id: 'dao', name: 'Đào', bg: '#F8EFE8', accent: '#943A30', mark: '#FFD79A' },
+  { id: 'oai', name: 'Oải hương', bg: '#F1EEF3', accent: '#51409C', mark: '#FFE181' },
+  { id: 'dem', name: 'Đêm', bg: '#0E0F13', accent: '#9DB5FF', mark: '#665213' },
 ] as const
 export type ThemeId = (typeof THEMES)[number]['id']
 

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import type { Component } from 'svelte'
   import { ingestText, startWithFile } from '../../lib/ingest'
   import { draft } from '../../state/session.svelte'
   import { go, router } from '../../state/router.svelte'
   import { library_ui } from '../../state/session.svelte'
   import GuideSheet from '../Guide/GuideSheet.svelte'
   import { morph } from '../../lib/vt'
-  import SetSheet from './SetSheet.svelte'
   import { duplicateSet, library, removeSet, renameSet, sortedEntries, type SetEntry } from '../../state/library.svelte'
   import Button from '../../ui/Button.svelte'
   import EmptyDesk from './EmptyDesk.svelte'
@@ -112,6 +112,9 @@
       go('/new')
     })
   }
+  // Fetched right after the library paints: not part of the first download, ready before the first tap.
+  let SetSheet = $state<Component<{ entry: SetEntry | null; open?: boolean }> | null>(null)
+  void import('./SetSheet.svelte').then((m) => (SetSheet = m.default))
 </script>
 
 
@@ -156,7 +159,7 @@
 </section>
 
 <GuideSheet bind:open={guideOpen} />
-<SetSheet entry={selected} bind:open={setOpen} />
+{#if SetSheet}<SetSheet entry={selected} bind:open={setOpen} />{/if}
 
 <Sheet bind:open={renameOpen} title="Đổi tên">
   <form class="rename" onsubmit={submitRename}>

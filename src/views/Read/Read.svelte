@@ -9,7 +9,7 @@
   import { loadProgress } from '../../state/progress.svelte'
   import { go } from '../../state/router.svelte'
   import Button from '../../ui/Button.svelte'
-  import Mark from '../../ui/Mark.svelte'
+  import KeyRows from '../../ui/KeyRows.svelte'
   import Switch from '../../ui/Switch.svelte'
   import { keyPrompt, keyRows } from '../Key/key'
 
@@ -98,11 +98,7 @@
             <div class="q">
               <p class="prompt"><span class="n num">{n}.</span> <Rich src={keyPrompt(it, open)} /></p>
               {#if rows.length}
-                <ul class="rows">
-                  {#each rows as r, i (i)}
-                    <li>{#if r.good}<Mark on strong><Rich inline src={r.text} /></Mark>{:else}<Rich inline src={r.text} />{/if}</li>
-                  {/each}
-                </ul>
+                <KeyRows kind={it.kind} {rows} />
               {/if}
               {#if open && it.explain}<div class="explain"><Rich src={it.explain} /></div>{/if}
               {#if hasAnswer(it)}
@@ -137,11 +133,10 @@
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
   .note, .q { min-width: 0; overflow-wrap: anywhere; }
-  .q { padding: 14px 16px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .q { padding: 14px 16px; background: var(--surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hair); border-radius: var(--r-card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .prompt { display: flex; gap: 8px; font-weight: 600; }
   .prompt > :global(*:last-child) { min-width: 0; }
   .n { flex: none; }
-  .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; list-style: none; margin: 0 0 0 24px; padding: 0; }
-  .explain { margin-left: 24px; color: var(--muted); font-size: var(--fs-sm); }
-  .reveal { justify-self: start; min-height: 44px; margin-left: 24px; padding: 0 4px; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }
+  .explain { padding: 12px 16px; border-radius: var(--r-ctl); background: var(--well); color: var(--muted); font-size: var(--fs-sm); }
+  .reveal { justify-self: start; min-height: 44px; padding: 0 4px; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }
 </style>

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#F4F5F7" />
+    <meta name="theme-color" content="#F6F3EC" />
     <meta name="description" content="Bộ câu hỏi luyện tập: bấm để làm bài ngay, không cần tài khoản." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="clinder" />
@@ -22,7 +22,7 @@
       try {
         var t = localStorage.getItem('clinder:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dem' : 'sang')
         document.documentElement.dataset.theme = t
-        if (t === 'dem') document.querySelector('meta[name="theme-color"]').content = '#121416'
+        if (t === 'dem') document.querySelector('meta[name="theme-color"]').content = '#0E0F13'
       } catch (e) {}
     </script>
   </head>

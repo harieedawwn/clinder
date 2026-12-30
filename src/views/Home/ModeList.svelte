@@ -1,38 +1,31 @@
+<!-- "Chọn cách học": square-ish tiles, each with a preview of the mode (from the mode registry). -->
 <script lang="ts">
-  // "Chọn cách học": radio list from the mode registry.
-  import { modeHint, type ModeInfo, type StudyMode } from '../../modes/registry'
   import { play } from '../../lib/sound'
-  import Icon from '../../ui/Icon.svelte'
-  import Mark from '../../ui/Mark.svelte'
+  import type { StudyMode } from '../../modes/registry'
+  import ModeArt from '../../ui/ModeArt.svelte'
 
-  let { modes, info, value = $bindable() }: { modes: StudyMode[]; info: ModeInfo; value: string } = $props()
+  let { modes, value = $bindable() }: { modes: StudyMode[]; value: string } = $props()
 </script>
 
-<div class="list" role="radiogroup" aria-label="Chọn cách học">
+<div class="modes" role="radiogroup" aria-label="Chọn cách học">
   {#each modes as m (m.id)}
     {@const on = value === m.id}
-    <button class="row press" class:on role="radio" aria-checked={on} onclick={() => { play('select'); value = m.id }}>
-      <Icon name={m.icon} />
-      <span class="txt">
-        <span class="label"><Mark {on}>{m.label}</Mark></span>
-        <span class="hint">{modeHint(m, info)}</span>
-      </span>
-      <span class="dot" aria-hidden="true"></span>
+    <button class="tile press" class:on role="radio" aria-checked={on} data-mode={m.id} onclick={() => { play('select'); value = m.id }}>
+      <span class="art"><ModeArt id={m.id} {on} /></span>
+      <span class="name">{m.label}</span>
     </button>
   {/each}
 </div>
 
 <style>
-  .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .row {
-    display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px;
-    text-align: left; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
-    transition: background-color var(--t-std) var(--ease-out), box-shadow var(--t-std) var(--ease-out);
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile {
+    display: flex; flex-direction: column; gap: 8px; min-width: 0; aspect-ratio: 5 / 4; padding: 12px 8px 10px;
+    border-radius: 18px; background: var(--well); transition: transform var(--t-std) var(--spring), background-color var(--t-std), box-shadow var(--t-std);
   }
-  .row.on { background: var(--raised); box-shadow: 3px 3px 0 -1px var(--line); border-color: var(--muted); }
-  .txt { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .label { font-weight: 600; overflow-wrap: anywhere; }
-  .hint { font-size: var(--fs-sm); color: var(--muted); }
-  .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--muted); justify-self: end; }
-  .on .dot { border-color: var(--ink); background: radial-gradient(var(--ink) 0 38%, transparent 42%); }
+  .tile.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2.5px var(--accent); }
+  .art { flex: 1; min-height: 0; }
+  @media (min-width: 900px) { .tile { aspect-ratio: 3 / 2; } }
+  .name { font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; }
+  .on .name { color: var(--accent); }
 </style>

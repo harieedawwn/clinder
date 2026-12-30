@@ -1,6 +1,7 @@
 <script lang="ts">
   // Bottom sheet on phones, centered dialog ≥ 600px. Native <dialog> gives focus trap + top layer.
   import type { Snippet } from 'svelte'
+  import { lens, probe } from '../lib/glass'
   import { play } from '../lib/sound'
   import Button from './Button.svelte'
 
@@ -20,6 +21,7 @@
     if (open && !dialog.open) {
       clearTimeout(closeTimer)
       dialog.showModal()
+      probe()
       dialog.dataset.sheetOpen = ''
       play('open')
       morphed = document.documentElement.dataset.vt === 'morph'
@@ -73,7 +75,8 @@
 <dialog bind:this={dialog} class="sheet" class:shown aria-label={title} oncancel={cancel} onclick={backdrop}>
   <div
     bind:this={panel}
-    class="panel"
+    class="panel glass"
+    use:lens={28}
     class:dragging
     class:pull-in={shown && !morphed}
     class:wide
@@ -102,38 +105,31 @@
   .panel {
     width: 100%; max-height: calc(100dvh - 48px - var(--safe-t));
     display: flex; flex-direction: column;
-    position: relative; background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    padding-bottom: var(--safe-b);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    padding-bottom: var(--safe-b); box-shadow: var(--float), inset 0 0 0 1px var(--rim);
     transform: translate3d(0, 100%, 0);
     transition: transform var(--t-large) var(--ease-out);
   }
   .shown .panel { transform: none; }
-  .panel::before {
-    content: ''; position: absolute; top: 0; bottom: 0; left: 14px; width: 1px; background: var(--accent-soft);
-    pointer-events: none;
-  }
   .panel.dragging { transition: none; }
   header {
     position: relative; display: flex; align-items: center; gap: 8px;
-    padding: 16px 8px 4px 30px; touch-action: none; user-select: none;
+    padding: 16px 8px 4px 20px; touch-action: none; user-select: none;
   }
-  h2 { flex: 1; font-size: var(--fs-lg); }
+  h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-lg); }
   .handle {
     position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
     border-radius: 2px; background: var(--line);
   }
-  .body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 24px 30px; padding-left: max(30px, var(--safe-l)); padding-right: max(20px, var(--safe-r)); }
+  .body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 24px; padding-left: max(20px, var(--safe-l)); padding-right: max(20px, var(--safe-r)); }
   @media (min-width: 600px) {
     .sheet { align-items: center; }
     .panel {
       width: min(520px, calc(100% - 48px)); max-height: min(720px, calc(100dvh - 64px));
-      border-radius: var(--r-sheet); border: 1px solid var(--line); padding-bottom: 0;
+      border-radius: var(--r-sheet); padding-bottom: 0;
       opacity: 0; transform: none; transition: opacity var(--t-std) var(--ease-out);
     }
     .shown .panel { opacity: 1; }
-    .panel::before { left: 18px; }
-    .body { padding-left: 36px; }
-    header { padding-left: 36px; }
     header { padding-top: 12px; touch-action: auto; }
     .handle { display: none; }
   }

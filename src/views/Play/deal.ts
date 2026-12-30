@@ -24,7 +24,7 @@ export function leave(_: Element, { dir }: { dir: number }): TransitionConfig {
   return {
     duration: 220,
     easing: easeOut,
-    css: (t, u) => `transform:translate3d(${-24 * dir * u}px,${-12 * u}px,0) rotate(${-2 * dir * u}deg);opacity:${t}`,
+    css: (t, u) => `transform-origin:${dir > 0 ? '0' : '100%'} 100%;transform:translate3d(${-72 * dir * u}px,${-10 * u}px,0) rotate(${-5 * dir * u}deg);opacity:${t}`,
   }
 }
 
@@ -32,9 +32,9 @@ export function leave(_: Element, { dir }: { dir: number }): TransitionConfig {
 export function deal(_: Element, { dir }: { dir: number }): TransitionConfig {
   if (reduced()) return { duration: 120, css: (t) => `opacity:${t}` }
   return {
-    duration: 360,
-    delay: dir > 0 ? 40 : 0,
+    duration: 300,
+    delay: 80,
     easing: spring,
-    css: (t, u) => `transform:translate3d(0,${12 * u}px,0) scale(${0.97 + 0.03 * t});opacity:${Math.min(1, t * 2)}`,
+    css: (t, u) => `transform:translate3d(${20 * dir * u}px,${12 * u}px,0) scale(${0.97 + 0.03 * t});opacity:${Math.min(1, t * 2)}`,
   }
 }

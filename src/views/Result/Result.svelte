@@ -9,9 +9,8 @@
   import { go } from '../../state/router.svelte'
   import { startOptions } from '../../state/session.svelte'
   import Button from '../../ui/Button.svelte'
-  import Fingerprint from '../../ui/Fingerprint.svelte'
   import IndexCard from '../../ui/IndexCard.svelte'
-  import Mark from '../../ui/Mark.svelte'
+  import Odometer from './Odometer.svelte'
   import { promptText } from '../Editor/summary'
   import SaveBar from '../Shared/SaveBar.svelte'
 
@@ -58,7 +57,6 @@
   const ten = $derived((Math.round(percent) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }))
   const sections = $derived(quiz && attempt ? sectionScores(quiz, attempt.order, scores) : [])
 
-  const flat = $derived((quiz?.items ?? []).filter((it) => it.kind !== 'note'))
   let wi = $state(0)
   const cur = $derived(wrong[Math.min(wi, wrong.length - 1)])
 
@@ -75,15 +73,14 @@
   <section class="result">
     <SaveBar {id} />
     <h1>{quiz.title}</h1>
-    {#if played.length}
-      <div class="score">
-        <p class="big num"><Mark on strong delay={200}>{percent}%</Mark></p>
-        <p class="ten num">{ten}/10</p>
-      </div>
-    {:else}
-      <div class="score"><p class="big num"><Mark on strong delay={200}>{cards.known}/{cards.total}</Mark></p></div>
-    {/if}
-    <Fingerprint size="lg" kinds={flat.map((it) => it.kind)} done={flat.map((it) => (scores[it.id] ?? 0) >= 0.999)} label="Kết quả từng câu" />
+    <div class="score">
+      {#if played.length}
+        <p class="big"><Odometer text={ten} label="{ten} trên 10" /></p>
+        <p class="ten num">/10 · {percent}%</p>
+      {:else}
+        <p class="big"><Odometer text="{cards.known}/{cards.total}" label="Nhớ {cards.known} trên {cards.total} thẻ" /></p>
+      {/if}
+    </div>
     <p class="meta num">
       <span>{attempt.mode === 'test' ? 'Làm bài' : 'Luyện tập'}</span>
       {#if played.length}<span>Đúng {right}/{played.length} câu</span>{/if}
@@ -116,6 +113,7 @@
       {@const s = scores[cur.it.id] ?? 0}
       {@const left = wrong.length - 1 - wi}
       <h2>Câu sai</h2>
+      <div class="dealt">
       <IndexCard class={left > 1 ? 'stack' : left === 1 ? 'stack stack-1' : ''}>
         <div class="wcard">
           <p class="n num">Câu {cur.n + 1} · {wi + 1}/{wrong.length}</p>
@@ -129,6 +127,7 @@
           {/if}
         </div>
       </IndexCard>
+      </div>
     {/if}
   </section>
 {:else if missing}
@@ -144,19 +143,22 @@
     padding: 8px max(16px, var(--safe-r)) calc(32px + var(--safe-b)) max(16px, var(--safe-l));
   }
   h1 { font-size: var(--fs-md); color: var(--muted); overflow-wrap: anywhere; }
-  .score { display: flex; align-items: baseline; gap: 16px; }
-  .big { font-size: 3.5rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+  .score { display: flex; align-items: baseline; gap: 6px; }
+  .big { font-size: 5rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
   .ten { font-size: var(--fs-xl); color: var(--muted); font-weight: 500; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: var(--fs-sm); }
   .sections { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sections li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
   .name { min-width: 0; overflow-wrap: anywhere; }
   .pct { color: var(--muted); }
-  .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--mark-strong); transform-origin: left center; }
+  .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--well); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left center; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .actions > :global(:first-child) { grid-column: 1 / -1; }
   .home { grid-column: 1 / -1; margin-left: -12px; }
+  .dealt { display: grid; grid-template-columns: minmax(0, 1fr); animation: dealt 480ms 700ms var(--spring) backwards; }
+  @keyframes dealt { from { opacity: 0; transform: translateY(-40px) rotate(-3deg); } }
+  :global([data-motion='reduce']) .dealt { animation: none; }
   h2 { font-size: var(--fs-lg); margin-top: 8px; }
   .wcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .n { font-weight: 600; color: var(--muted); font-size: var(--fs-xs); }

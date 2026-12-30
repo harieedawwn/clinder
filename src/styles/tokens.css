@@ -1,40 +1,51 @@
 /* Theme tokens (docs/DESIGN.md). [data-theme] is set on <html> by state/settings. */
+/* Defaults come first: the dark theme overrides them at equal specificity. */
+:root {
+  --clay: #b9573a; --teal: #2f7f7b; --olive: #6c8140; --ochre: #a97a2e; --plum: #a94a6b;
+  --glass-tint: 78%; --rim-top: rgb(255 255 255 / 0.85); --rim-low: rgb(22 24 29 / 0.10); --rim: rgb(22 24 29 / 0.06);
+  --lift: 0 1px 2px rgb(22 20 16 / 0.05), 0 4px 14px rgb(22 20 16 / 0.05);
+  --float: 0 2px 6px rgb(22 20 16 / 0.08), 0 12px 28px rgb(22 20 16 / 0.12), 0 32px 72px rgb(22 20 16 / 0.14);
+}
 :root,
 [data-theme='sang'] {
   color-scheme: light;
-  --bg: #f4f5f7; --surface: #ffffff; --raised: #ffffff; --ink: #16181d; --muted: #636a75; --line: #e2e5ea;
-  --accent: #2b59c3; --on-accent: #ffffff; --accent-soft: #e3eaf8; --mark: #ffe27a; --mark-strong: #f2c230;
-  --good: #1f7751; --good-soft: #ddf1e6; --bad: #b23d34; --bad-soft: #f8e1de;
+  --bg: #f6f3ec; --surface: #fffefb; --raised: #ffffff; --ink: #17181c; --muted: #5d6069; --line: #e3ded3;
+  --accent: #21409f; --on-accent: #ffffff; --accent-soft: #e1e7f7; --mark: #ffe070; --mark-strong: #edb91c;
+  --good: #1b6e4c; --good-soft: #dbeee1; --bad: #ac3a2c; --bad-soft: #f8e2db;
 }
 [data-theme='la'] {
   color-scheme: light;
-  --bg: #ecf0ea; --surface: #fbfcfa; --raised: #ffffff; --ink: #18221b; --muted: #5d6b60; --line: #d9e0d7;
-  --accent: #3b7149; --on-accent: #ffffff; --accent-soft: #dde9df; --mark: #f3d98b; --mark-strong: #d9b34a;
-  --good: #2c7445; --good-soft: #dceedf; --bad: #ac4237; --bad-soft: #f5e0dc;
+  --bg: #f0f1e8; --surface: #fdfdf8; --raised: #ffffff; --ink: #18201a; --muted: #586459; --line: #dadfcf;
+  --accent: #235c43; --on-accent: #ffffff; --accent-soft: #dbe9dd; --mark: #f5da7e; --mark-strong: #d3a42c;
+  --good: #2a6d3f; --good-soft: #dcecd9; --bad: #a83e30; --bad-soft: #f5e1d9;
 }
 [data-theme='dao'] {
   color-scheme: light;
-  --bg: #f7edea; --surface: #fff9f7; --raised: #ffffff; --ink: #2b1e1c; --muted: #7a6561; --line: #ebdad5;
-  --accent: #a34740; --on-accent: #ffffff; --accent-soft: #f6deda; --mark: #ffd9a8; --mark-strong: #f2a65a;
-  --good: #2c7451; --good-soft: #ddefe3; --bad: #b2362e; --bad-soft: #f7dcd7;
+  --bg: #f8efe8; --surface: #fffbf7; --raised: #ffffff; --ink: #2a1c19; --muted: #735d57; --line: #ecdcd1;
+  --accent: #943a30; --on-accent: #ffffff; --accent-soft: #f7ded6; --mark: #ffd79a; --mark-strong: #e79a45;
+  --good: #286c4a; --good-soft: #dcedde; --bad: #ad2f38; --bad-soft: #f8dbda;
 }
 [data-theme='oai'] {
   color-scheme: light;
-  --bg: #eeecf6; --surface: #fcfbff; --raised: #ffffff; --ink: #1f1b2e; --muted: #686279; --line: #dedaec;
-  --accent: #6752bc; --on-accent: #ffffff; --accent-soft: #e5e0f6; --mark: #ffe48a; --mark-strong: #ebc23f;
-  --good: #2c7455; --good-soft: #ddefe6; --bad: #af3e38; --bad-soft: #f6e0de;
+  --bg: #f1eef3; --surface: #fdfcfe; --raised: #ffffff; --ink: #1e1a2b; --muted: #635d72; --line: #dfd9e6;
+  --accent: #51409c; --on-accent: #ffffff; --accent-soft: #e5e0f4; --mark: #ffe181; --mark-strong: #e2b32f;
+  --good: #286d50; --good-soft: #dceee4; --bad: #aa3a3c; --bad-soft: #f6dfde;
 }
 [data-theme='dem'] {
   color-scheme: dark;
-  --bg: #121416; --surface: #1b1e22; --raised: #23272c; --ink: #e9e6e1; --muted: #9a9790; --line: #2c3036;
-  --accent: #e3b15c; --on-accent: #1a1408; --accent-soft: #3a3122; --mark: #6b5622; --mark-strong: #c9a227;
-  --good: #6fc49a; --good-soft: #1e3a2d; --bad: #e5796e; --bad-soft: #42231f;
+  --bg: #0e0f13; --surface: #191b21; --raised: #24272f; --ink: #f1efea; --muted: #a2a5ae; --line: #2d3038;
+  --accent: #9db5ff; --on-accent: #0d1536; --accent-soft: #26325c; --mark: #665213; --mark-strong: #e4be45;
+  --good: #7ad1a4; --good-soft: #193b2c; --bad: #f18e7f; --bad-soft: #472620;
+  --clay: #cf7a5c; --teal: #4fa19b; --olive: #90a761; --ochre: #c99b50; --plum: #c97190;
+  --glass-tint: 66%; --rim-top: rgb(255 255 255 / 0.20); --rim-low: rgb(0 0 0 / 0.40); --rim: rgb(255 255 255 / 0.07);
+  --lift: 0 0 0 0 transparent; --float: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.4), 0 40px 80px rgb(0 0 0 / 0.35);
 }
 :root {
-  --r-card: 14px; --r-ctl: 10px; --r-chip: 8px; --r-sheet: 18px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --r-card: 20px; --r-ctl: 14px; --r-chip: 12px; --r-sheet: 28px;
+  --shadow: var(--lift);
+  --well: color-mix(in srgb, var(--ink) 6%, transparent); --hair: color-mix(in srgb, var(--ink) 11%, transparent);
   --shadow-drag: 0 8px 24px rgb(0 0 0 / 0.12);
-  --scrim: rgb(0 0 0 / 0.32);
+  --scrim: rgb(10 10 14 / 0.32);
   --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem;
   --font-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-read: 'Lora', Georgia, 'Times New Roman', serif;
