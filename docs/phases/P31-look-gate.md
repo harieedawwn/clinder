@@ -14,7 +14,7 @@ Build ONE preview page `#/lab/look` (real tokens, real Vietnamese content, phone
 4. Answer key row: 3 styles for the correct option (spec §3).
 5. Motion: buttons that replay the 6 signature transitions (spec §2) on real components.
 6. Palette: current vs refined v3 colours.
-Keep the code in src/lab/look so P34 can lift the chosen pieces. No changes to real screens.
+Build the pieces as real, reusable tokens/components in src/lab/look so P33 (Sonnet) can lift the chosen pieces. No changes to real screens.
 ## Done when
 - [ ] Page works at 360px and 1440px, light and dark; glass falls back to solid under reduced transparency.
 - [ ] Contact sheets committed; report gives the link https://harieedawwn.github.io/clinder/#/lab/look and lists the choices for the user (A/B/C per item).

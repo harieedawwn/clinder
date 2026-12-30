@@ -88,6 +88,6 @@ model params, fx params).
   (no idle loop).
 - **Sound**: explosions from the user's own recording `assets-src/sfx/explosions-user.mp3` (user approved using it): slice the
   ~10 blasts (silences ≈ 3.3, 11.3, 13.2, 15.0, 17.3, 20.9, 25.0, 29.6, 33.8, 43.5 s), trim, normalise, mono Opus/OGG ~64 kbps,
-  lazy-loaded; random pitch ±5% and variant choice per blast; big tiers layer a synthesized sub thump; the last long blast
-  (≈ 35.6–43.4 s, with echo) is the T5 nuke. If the user later prefers the synthesized test sounds, swap the source.
+  lazy-loaded; random pitch ±5% and variant choice per blast; big tiers layer two of the recorded variants (one pitched down) for weight; the last long blast
+  (≈ 35.6–43.4 s, with echo) is the T5 nuke. No synthesized explosions (user rejected them).
   Other cues synthesized (place, line clear, energy charge, answer right/wrong, coin, Xưởng buy) — load the sound-design skill.

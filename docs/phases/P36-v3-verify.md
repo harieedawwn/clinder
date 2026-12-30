@@ -1,10 +1,10 @@
 Status: TODO
-Needs: P31, P36, P37, P38
+Needs: P30, P33, P35
 Touches: tests/**, plus fixes anywhere needed
 Model: Sonnet 5.5 · high — finding bugs is the whole job
 Chain: no
 Deploy: yes · Screenshots: ≤8 as 1 contact sheet
-Read: docs/spec/v3-look.md, docs/spec/blocks-v3.md, P30–P38 Logs
+Read: docs/spec/v3-look.md, docs/spec/blocks-v3.md, P30–P35 Logs
 
 ## Do
 Report only spec gaps, missing edge-case tests, and correctness or data-loss bugs. Skip style. Paste the command output that proves each claim. Then fix what you found.
