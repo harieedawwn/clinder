@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 15:38
 Needs: -
 Touches: src/core/dig/** (new, pure TS + tests)
 Model: Sonnet 5.5 · high — game rules, a fair-but-random dealer and a learning engine; correctness and edge cases matter more than taste
