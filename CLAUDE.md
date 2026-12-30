@@ -24,7 +24,7 @@ UI language: Vietnamese. Code, comments, commit messages: English.
 - Follow docs/DESIGN.md strictly, especially the "do not" list. All user-facing strings Vietnamese, from the Words list when possible.
 - Content from links/files is untrusted: render only through `src/render/` (sanitized).
 - Hash routing only; never read data from `location.search`.
-- **Portrait only** (user decision 2026-12-30): design, build and test upright screens only; no landscape layouts, no landscape checks. Details: docs/DESIGN.md "Screen".
+- **Screens:** phones portrait only (no phone-landscape layouts); desktop windows fully supported with a real desktop layout. Details: docs/DESIGN.md "Screen".
 - Mobile overflow: every `display: grid` container sets `grid-template-columns: minmax(0, 1fr)` (or explicit columns); flex/grid children holding text get `min-width: 0`. After UI changes, check at 360px that `scrollWidth == clientWidth` with a long title and formulas.
 - Screenshots: never Read single screenshots; tile them with `tools/contact_sheet.py` (crop to the changed area) and Read only the sheet. "Unchanged" checks are text: shoot `before` from the clean checkout before editing, then `tools/imgdiff.py before after`. Run servers in the background; kill any command running over 3 minutes. UI work: `python3 tools/slop_scan.py src` before finishing.
 

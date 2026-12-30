@@ -4,7 +4,7 @@ One game, named **Xếp khối** (replaces the current Xếp khối entirely). D
 Goals: relaxing yet addictive, high replay value, real learning, gorgeous cel-shaded 3D, very satisfying explosions.
 
 ## 1. World
-- A small 3D block of terrain (24×24 cells, tune), seen from a tilted top-down camera. In its centre a 2×2 **pit**: the board.
+- A 3D block of terrain, 40×40 cells (user: "khu xung quanh to hơn nữa"; tune), the camera eases out as the pit grows, seen from a tilted top-down camera. In its centre a 2×2 **pit**: the board.
 - Terrain cells around the pit get harder with distance (rings, with seeded noise so it looks natural):
   đất (1 layer) → sỏi (2) → đá (3) → quặng (3, drops coins) → băng (2, blast spreads 1 cell) → kim loại (5) → lõi pha lê (8).
   Each hit peels one layer; the inner layer's colour shows (visible strata).
@@ -74,7 +74,7 @@ model params, fx params).
 - **Mood (user feedback on P34: "sáng quá… chả có gì thú vị", wants blocks "xinh, hoàn hảo, satisfy"):** the game is its own night in every app theme (`NIGHT` in gl/palette.ts). The pit is the
   lit stage; the world sinks into blue-violet away from it. Colours are deep and saturated like glazed enamel, never pale or evenly bright. Every block is a
   rounded, thick toy: soft bevel, a clean line of light on the edge facing the sun, darker foot, a few large details instead of many small ones.
-- Portrait only (docs/DESIGN.md "Screen").
+- Phone portrait; desktop fills the window (docs/DESIGN.md "Screen").
 - three.js, lazy chunk only for this game. Orthographic-ish tilted camera; pinch/drag to look a little, recenters itself.
 - **Cel shading** done properly: MeshToonMaterial with a 3-band gradient map, hue-shifted (warm lights, cool coloured shadows,
   never black), inverted-hull outlines (thin, darker tint of the object's own colour), rim light, soft blob shadows (no
@@ -95,3 +95,47 @@ model params, fx params).
   lazy-loaded; random pitch ±5% and variant choice per blast; big tiers layer two of the recorded variants (one pitched down) for weight; the last long blast
   (≈ 35.6–43.4 s, with echo) is the T5 nuke. No synthesized explosions (user rejected them).
   Other cues synthesized (place, line clear, energy charge, answer right/wrong, coin, Xưởng buy) — load the sound-design skill.
+
+## 8. Every run different (user: "vô cứ kịch bản y chang vậy thì chán… phải có các kiểu chơi khác nhau")
+Variety comes from choices at the start and discoveries during the run. None of it changes how often questions come
+(energy-rate modifiers stay within ±20%) or the phá đảo rule: learning stays the spine.
+
+**Run start (one screen, 2 taps):** pick 1 of 3 random **mỏ** (biome card with a tiny 3D thumbnail), then 1 of 3 random
+**lối chơi**. "Mỏ hôm nay" = fixed daily seed, biome and lối chơi, local record.
+
+**Biomes (6)** — each = terrain mix + one hazard/twist + own palette and 2–3 props, all inside the game's night mood:
+| Mỏ | Twist |
+|---|---|
+| Đồi cỏ | balanced; the first run is always here |
+| Sa mạc | sand cells collapse into the pit when blasted beside it (fill 1 cell); twice as many chests |
+| Núi băng | ice spreads blasts; Bom lăn and Bom nảy travel twice as far |
+| Núi lửa | hot rock: breaking it leaves lava that explodes again next turn; fire ore pays ×2 |
+| Mỏ cổ | ancient walls (hard) hide relic vaults |
+| Rừng nấm | glowing mushrooms bounce bombs; they regrow slowly at the edge |
+
+**Lối chơi (8, offered 3):** Thợ mỏ (+50% coins from ore) · Pháo thủ (2 correct in a row → offers +1 tier; bar 20% slower) ·
+Kiến trúc sư (lines ≥ 5 give ×2 energy) · Nhà giả kim (Xưởng 30% cheaper) · Kẻ liều (all rewards ×2, only 1 rescue) ·
+Thủ kho (+1 bomb slot) · Học giả (3 correct in a row → pick an extra bomb) · Thợ săn (chests twice as common).
+
+**Cổ vật (relics, 24, max 6 held):** passive rules found in chests (blast the chest) or rarely in Xưởng; designed for synergies
+with bomb families and lối chơi. Starting list (tune in playtest; one registry entry each, one test each):
+Ngòi kép (bombs explode twice at 50%) · Mạch ngầm (each line clear damages the pit edge by 1) · Bản đồ cũ (reveals chests) ·
+Đá nam châm (coins fly to you, +10%) · Thuốc súng ướt (timed bombs wait 1 less, ×2.5) · Lõi lạnh (ice never stops chains) ·
+Búa thợ (first hit on metal counts double) · Sổ tay (a wrong answer's item comes back 1 slot sooner and pays +20 coins when later right) ·
+Kính lúp (blast preview shows coins inside) · Hũ vàng (keep 10% coins as interest each burst) · Cầu vồng (lines of one colour ×2 energy) ·
+Khuôn đúc (every 5th piece is a 1-cell) · Dây cháy chậm (chains get +1 link) · Cát lún (sand/soil is 1 layer softer) ·
+Đá lửa (fire ore spawns +50%) · Tổ ong (hexagon of 3 armed bombs detonates as one T+1 bomb) · La bàn (Tên lửa homes on chests) ·
+Nấm phát sáng (mushroom bounces add +1 damage) · Đồng hồ cát (+1 question in every burst, no extra charge) · Mũ bảo hộ (+1 rescue) ·
+Mảnh sao (T5 offers start one tier earlier) · Xẻng gãy (+1 piece choice in tray when stuck) · Gương (Nhân bản copies twice) ·
+Hạt giống (destroyed terrain sometimes becomes a coin sprout).
+
+**Terrain discoveries:** chests (relic or bomb), rare ore veins, hollow rocks holding a bomb (chain fuel), springs that soften
+nearby terrain, fossils (go to Sổ mỏ). Placed by seeded noise so every run's map differs.
+
+**Side contract (1 per run, pick 1 of 3 or skip):** e.g. reach a marked corner, open 3 chests, chain 5 correct answers,
+clear a 6-long line → reward: a relic.
+
+**Độ sâu (ascension) 1–10:** unlocked by phá đảo; each level adds one rule (harder outer rings, −1 rescue, bar −10%, fewer
+chests, Xưởng +20%…). Records per depth. This is the long-term goal.
+
+**Sổ mỏ:** replaces Sổ bom: bombs, relics, biomes, fossils discovered, with turntable previews.

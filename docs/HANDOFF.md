@@ -21,7 +21,7 @@ Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file n
 - **Cách học** (registry `src/modes/registry.ts`, mode chỉ hiện khi bộ có dữ liệu phù hợp): Luyện tập · Làm bài · Ôn thẻ (Nhớ / Chưa nhớ, gồm thẻ tự sinh từ sơ đồ) · Xếp khối · Lướt đề (`#/read/<id>`). Spec: `docs/spec/modes.md` (phần "ôn câu cần ôn" đã bỏ ở P30).
 - Có bộ mẫu `public/samples/` (nút "Xem bộ mẫu" ở màn đầu). Hướng dẫn AI v2 đã nằm trong `public/clinder-guide.md` (test parse mọi ví dụ, fail nếu có cảnh báo embed).
 
-- **Luật màn hình (user chốt 30/12/2026): app luôn ở màn hình dọc.** Đừng lên kế hoạch, thiết kế hay kiểm tra bố cục ngang. Chi tiết: `docs/DESIGN.md` mục "Screen".
+- **Luật màn hình (user chốt 30/12/2026):** điện thoại luôn dọc, không làm bố cục ngang cho điện thoại; máy tính hỗ trợ đầy đủ với bố cục desktop thật. Chi tiết: `docs/DESIGN.md` mục "Screen".
 
 ## 2. Kỹ thuật (chi tiết: docs/ARCH.md, docs/FORMAT.md, docs/DESIGN.md, docs/spec/)
 - Vite + Svelte 5 runes + TS strict; Vitest. `npm run verify` phải qua trước mọi commit.

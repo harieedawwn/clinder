@@ -20,12 +20,13 @@ one thing stands out per screen; beauty from light, depth and motion, not decora
 - Radius: card 20, control 14, chip 12, sheet 28. Elevation `--lift` (cards) and `--float` (sheets).
 - Controls sit on `--well`; selected = tint + ring or filled accent, never colour alone.
 
-## Screen (user decision, 2026-12-30)
-The app is **always portrait**. The user's words: "đừng làm màn hình ngang… chúng ta sẽ cho app ở màn hình phẳng luôn luôn là thế" (read as: upright).
-- Never design, plan or test a landscape layout. Phase files and specs must not ask for one.
-- The installed app is locked upright (`orientation` in `public/manifest.webmanifest`). Games on a sideways phone show one line, "Xoay dọc máy để chơi".
-- Wide screens (tablet, desktop): games keep their upright column, max 560px, centred. Other screens keep their page layout.
-- Landscape rules left in older screens may be deleted when a phase touches that screen; don't extend them.
+## Screen (user decisions, 2026-12-30)
+Phones: **always portrait** ("đừng làm màn hình ngang"). Computers: **fully supported** ("máy tính cũng sử dụng… làm cho máy tính cũng được").
+- Never design or test a phone-landscape layout. The installed app is locked upright (`orientation` in the manifest). Games on a sideways phone show one line, "Xoay dọc máy để chơi".
+- Desktop / laptop windows (≥ 900px wide, mouse or trackpad): a real desktop layout, not a stretched phone. Pages use the width (library grid, side panels where useful). Xếp khối fills the window: the 3D stage takes the full area (more terrain visible), HUD docked at the sides/bottom; mouse drag + wheel zoom + keyboard (1–3 pick piece, R rotate when a tool allows, Space = Kích nổ, Esc = menu).
+- Tablets: portrait layout scaled up; landscape tablets use the desktop layout.
+- Test widths: 360, 390, 768 (portrait) and 1280, 1440, 1920 (desktop).
+- Old phone-landscape CSS may be deleted when a phase touches that screen.
 
 ## Type
 Be Vietnam Pro (UI) and Lora (essays, long passages), vietnamese subsets. Scale 0.8125 / 0.875 / 1 / 1.125 / 1.375 / 1.75 rem.
