@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 15:38
 Needs: -
 Touches: src/views/Challenge/**, src/modes/**, src/views/Home/** (progress strip only), src/play/Flash.svelte, src/play/Rate.svelte, src/state/progress*.ts, src/core/srs*.ts, src/views/Read/**, src/views/Key/**, src/render/print*.ts, public/clinder-guide.md, src/core/guide*.test.ts, src/state/router.svelte.ts, src/App.svelte, related tests
 Model: Sonnet 5.5 · medium — removals, one new functional mode and a guide rewrite, all checkable; the guide gets a careful second read before finishing
