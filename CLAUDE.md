@@ -13,7 +13,7 @@ UI language: Vietnamese. Code, comments, commit messages: English.
 - `src/core/embeds/` + `src/embeds/` `:::` blocks drawn by the app (mind map, geo, plot, bbt, chart, timeline, flow) · `src/modes/` mode registry
 - Plan: one file per phase in docs/phases/ (Status/Needs/Touches header) · history: docs/HISTORY.md · user notes: docs/INBOX.md
 - Specs: docs/FORMAT.md (text format, grading, share codec) · docs/DESIGN.md (look, motion, sound, words) · docs/spec/*.md (embeds, modes, ui-refresh, notes, backlog)
-- Session prompt the user pastes: docs/SESSION_PROMPT.xml · handoff for a new manager chat: docs/HANDOFF.md
+- Executor prompt: `.claude/commands/phase.md` (user runs `/phase P##`) · handoff for a new manager chat: docs/HANDOFF.md
 
 ## Rules
 - Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`); no Svelte 4 stores/syntax. TypeScript strict.

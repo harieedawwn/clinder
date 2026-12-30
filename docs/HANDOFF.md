@@ -32,7 +32,7 @@ Bạn là manager Claude tiếp quản dự án **clinder**. Đọc hết file n
 - Kích thước lúc P22: JS ban đầu ≈ 87 KB gzip (ngân sách 90 — sát trần, thêm gì vào bundle đầu phải lazy); `player.html` ≈ 502 KB.
 
 ## 3. Quy trình
-- Mỗi phase một file `docs/phases/Pxx-*.md` (Status/Needs/Touches/Model/Chain/Deploy + Do + Done when + Log). Prompt executor dùng lại y nguyên: `docs/SESSION_PROMPT.xml` (claim → làm → push thẳng `main` → báo cáo tiếng Việt, dòng cuối "Tiếp theo: …"). Song song được nếu Touches không chồng nhau; đánh số các phase song song **liền nhau**.
+- Mỗi phase một file `docs/phases/Pxx-*.md` (Status/Needs/Touches/Model/Chain/Deploy + Do + Done when + Log). Prompt executor: lệnh `/phase P##` (file `.claude/commands/phase.md`) (claim → làm → push thẳng `main` → báo cáo tiếng Việt, dòng cuối "Tiếp theo: …"). Song song được nếu Touches không chồng nhau; đánh số các phase song song **liền nhau**.
 - **Đã xong P0–P22. Không còn phase TODO.** Việc mới: viết P23+ (lớn) hoặc tự sửa thẳng (nhỏ: 1–2 file, lỗi hiển thị, docs, nội dung, thành phần thẩm mỹ nền).
 - Backlog: `docs/spec/backlog.md` (AI trong app bằng key Gemini của user, chế độ lớp học, ghép nhiều bộ thành đề thi thử, chọn điểm trên hình, ảnh OG theo bộ, công thức cấu tạo hóa học).
 
