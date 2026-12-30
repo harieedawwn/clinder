@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 17:13 UTC
 Needs: P35
 Touches: src/core/dig/**, src/games/dig/**, public/sfx/** (only if a biome needs a cue)
 Model: Sonnet 5.5 · high — many interacting rules (biomes, lối chơi, 24 relics, contracts, depth) where synergy bugs and balance edge cases matter; visuals reuse P34's palette/model system
