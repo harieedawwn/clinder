@@ -71,6 +71,10 @@ model params, fx params).
 - T5: Hạt nhân (radius 5, ×5 terrain damage, white flash, cel mushroom cloud, long echo) · Phản vật chất (erases 7×7 including core)
 
 ## 7. Look and feel
+- **Mood (user feedback on P34: "sáng quá… chả có gì thú vị", wants blocks "xinh, hoàn hảo, satisfy"):** the game is its own night in every app theme (`NIGHT` in gl/palette.ts). The pit is the
+  lit stage; the world sinks into blue-violet away from it. Colours are deep and saturated like glazed enamel, never pale or evenly bright. Every block is a
+  rounded, thick toy: soft bevel, a clean line of light on the edge facing the sun, darker foot, a few large details instead of many small ones.
+- Portrait only (docs/DESIGN.md "Screen").
 - three.js, lazy chunk only for this game. Orthographic-ish tilted camera; pinch/drag to look a little, recenters itself.
 - **Cel shading** done properly: MeshToonMaterial with a 3-band gradient map, hue-shifted (warm lights, cool coloured shadows,
   never black), inverted-hull outlines (thin, darker tint of the object's own colour), rim light, soft blob shadows (no

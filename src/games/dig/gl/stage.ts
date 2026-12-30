@@ -8,7 +8,7 @@ import { bombGeometry, disposeBombs } from './bombModels'
 import { Bombs } from './bombs'
 import { Rig, type Frame } from './camera'
 import { Floor } from './floor'
-import { mood, tileInks } from './palette'
+import { mood, NIGHT, tileInks } from './palette'
 import { Post } from './post'
 import { Terrain } from './terrain'
 import { Board, tileGeometry, TileMesh } from './tiles'
@@ -52,7 +52,7 @@ export class Stage {
   private hull = hullMaterial(this.shared)
   private tileGeo = tileGeometry()
   /** Page-coloured strip the tray lies on. */
-  private strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ depthWrite: false, depthTest: false }))
+  private strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: NIGHT, depthWrite: false, depthTest: false }))
   band = { x: 0, y: 0, w: 0, h: 0 }
   private frame: Frame = { w: 1, h: 1, top: 0, bottom: 0, left: 0, right: 0 }
   private queue: { t: number; fn: () => void }[] = []
@@ -192,6 +192,16 @@ export class Stage {
       tall.value += (to - tall.value) * (1 - Math.exp(-real * 3))
       alive = true
     }
+    // the stage light widens with the pit and lifts for the crater view
+    const pit = this.rig.pit
+    const u = this.shared.uPit.value
+    const k = 1 - Math.exp(-real * 4)
+    const gap = Math.abs(pit.x - u.x) + Math.abs(pit.z - u.y) + Math.abs(pit.hx - u.z) + Math.abs(pit.hz - u.w)
+    if (gap > 0.01) {
+      u.set(u.x + (pit.x - u.x) * k, u.y + (pit.z - u.y) * k, u.z + (pit.hx - u.z) * k, u.w + (pit.hz - u.w) * k)
+      alive = true
+    }
+    this.shared.uFall.value = 1 - (tall.value - 1) * 1.1
     this.rig.lens(this.purse.x, this.purse.y, this.coins.target)
     this.shared.uLine.value = Math.min(0.045, this.rig.upp * 1.5)
     for (const s of [this.terrain, this.board, this.bombs, this.debris, this.smoke, this.sparks, this.coins]) alive = s.step(dt) || alive
@@ -261,8 +271,7 @@ export class Stage {
     return out.set(px - this.frame.w / 2, y * Math.cos(p), -y * Math.sin(p))
   }
 
-  retheme(dark: boolean, page: string): void {
-    ;(this.strip.material as THREE.MeshBasicMaterial).color.set(page)
+  retheme(dark: boolean): void {
     const m = mood(dark)
     this.shared.uShade.value.fromArray(m.shade)
     this.shared.uWarm.value.fromArray(m.warm)

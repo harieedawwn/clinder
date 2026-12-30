@@ -30,7 +30,7 @@ function block(half: number, corner: number, bevel: number): THREE.BufferGeometr
     }
   }
   // [inset from the corner arc, y from the top, normal tilt, hangs from the top]
-  const rows: [number, number, number, number][] = [[0, 0, 0, 0], [0, -bevel, 0, 1], [bevel * 0.3, -bevel * 0.3, Math.PI / 4, 1], [bevel, 0, Math.PI / 2, 1]]
+  const rows: [number, number, number, number][] = [[0, 0, 0, 0], [0, -bevel, 0, 1], [bevel * 0.293, -bevel * 0.293, Math.PI / 4, 1], [bevel, 0, Math.PI / 2, 1]]
   const pos: number[] = []
   const nor: number[] = []
   const tags: number[] = []
@@ -69,68 +69,62 @@ function details(kind: number): THREE.BufferGeometry[] {
   const rnd = rand(kind * 977 + 5)
   const spot = (r: number): [number, number] => [(rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r]
   if (kind === DIRT) {
+    // round clover cushions, a flower on one variant, a mushroom on another
     for (let v = 1; v <= 3; v++) {
-      for (let t = 0; t < 2; t++) {
-        const [x, z] = spot(0.28)
-        for (let b = 0; b < 4; b++) {
-          const blade = tube(0.004, 0.028, 0.13 + rnd() * 0.07, 4).translate(0, 0.06, 0)
-          out.push(tag(part(put(blade, x + (b - 1.5) * 0.04, 0, z + (rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.7, (1.5 - b) * 0.24), b % 2 ? '#6fa353' : '#a2cc78', { flat: true }), PART.loose, v))
-        }
+      const [x, z] = spot(0.17)
+      for (let k = 0; k < 3; k++) {
+        const r = [0.16, 0.12, 0.09][k]
+        out.push(tag(part(ball(r, 2).scale(1, 0.72, 1).translate(x + [0, 0.14, -0.1][k], r * 0.28, z + [0, 0.05, 0.11][k]), ['#6cc06b', '#5bb265', '#82d077'][k]), PART.loose, v))
       }
     }
-    // a daisy on one variant, a pebble on another
-    const [x, z] = spot(0.2)
-    for (let k = 0; k < 5; k++) out.push(tag(part(ball(0.036, 1).scale(1, 0.5, 1).translate(x + Math.cos(k * 1.257) * 0.05, 0.07, z + Math.sin(k * 1.257) * 0.05), '#fff6ec'), PART.loose, 2))
-    out.push(tag(part(ball(0.03, 1).translate(x, 0.085, z), GOLD), PART.loose, 2))
-    out.push(tag(part(rock(0.09, 4).scale(1, 0.6, 1).translate(-0.18, 0.02, 0.2), '#c9b48f', { flat: true }), PART.loose, 3))
+    const petals = (x: number, z: number, c: string) => {
+      for (let k = 0; k < 5; k++) out.push(tag(part(ball(0.052, 1).scale(1, 0.55, 1).translate(x + Math.cos(k * 1.257) * 0.066, 0.1, z + Math.sin(k * 1.257) * 0.066), c), PART.loose, 2))
+      out.push(tag(part(ball(0.042, 1).translate(x, 0.12, z), GOLD), PART.loose, 2))
+    }
+    petals(-0.2, 0.22, '#ffe9f1')
+    out.push(tag(part(tube(0.04, 0.052, 0.13, 10).translate(0.24, 0.06, 0.2), '#fff0dc'), PART.loose, 3))
+    out.push(tag(part(ball(0.11, 2).scale(1, 0.7, 1).translate(0.24, 0.14, 0.2), '#e8574f', { gloss: 0.6 }), PART.loose, 3))
+    for (const [x, z] of [[0.2, 0.16], [0.29, 0.21], [0.22, 0.27]]) out.push(tag(part(ball(0.022, 1).translate(x, 0.205, z), '#fff0dc'), PART.loose, 3))
   } else if (kind === GRAVEL) {
-    const tones = ['#efe0c0', '#a88f70', '#c7b18c', '#8d8a8f', '#dcc8a2']
-    for (let v = 0; v <= 3; v++) {
-      for (let k = 0; k < 5; k++) {
-        const [x, z] = spot(0.33)
-        const r = 0.055 + rnd() * 0.065
-        out.push(tag(part(rock(r, v * 10 + k + 1, 1, 0.1).scale(1, 0.62, 1).translate(x, r * 0.1, z), tones[(v + k) % 5]), PART.loose, v))
-      }
+    // a few smooth river stones, not a scatter of crumbs
+    const tones = ['#d29a78', '#7a5a74', '#c4866a']
+    for (let v = 0; v <= 3; v++) for (let k = 0; k < (v ? 2 : 1); k++) {
+      const a = v * 1.7 + k * 2.9 + 0.4
+      const d = v ? 0.24 : 0.05
+      const r = v ? 0.1 + rnd() * 0.04 : 0.17
+      out.push(tag(part(ball(r, 2).scale(1.2, 0.62, 0.95).rotateY(a).translate(Math.cos(a) * d, r * 0.18, Math.sin(a) * d), tones[(v + k) % 3], { gloss: 0.35 }), PART.loose, v))
     }
   } else if (kind === STONE) {
-    for (let v = 1; v <= 3; v++) {
-      for (let k = 0; k < 2; k++) {
-        const [x, z] = spot(0.2)
-        const r = k ? 0.12 : 0.21
-        out.push(tag(part(rock(r, v * 7 + k, 0, 0.2).scale(1.15, 0.55, 0.95).translate(x, 0, z), k ? '#8f9ab0' : '#b9c4d2', { flat: true }), PART.loose, v))
-      }
-    }
+    // one cut slab, sometimes with a chip beside it
+    out.push(tag(part(box(0.56, 0.1, 0.56, 0.045, 2).translate(0, 0.01, 0), '#8093c4'), PART.loose))
+    for (let v = 1; v <= 2; v++) out.push(tag(part(rock(0.13, v * 7, 0, 0.16).scale(1.1, 0.75, 1).translate(v === 1 ? 0.12 : -0.14, 0.08, 0.1), '#9aabd6', { flat: true }), PART.loose, v))
   } else if (kind === ORE) {
-    for (let k = 0; k < 5; k++) {
-      const a = k * 2.4
-      const r = [0.15, 0.11, 0.09, 0.12, 0.08][k]
-      out.push(tag(part(rock(r, 40 + k, 0, 0.18).scale(1, 0.85, 1).translate(Math.cos(a) * 0.23 * (k ? 1 : 0.2), 0.01, Math.sin(a) * 0.25 * (k ? 1 : 0.2)), k % 2 ? '#ffd873' : GOLD, { flat: true, gloss: 1 }), PART.fixed))
+    for (let k = 0; k < 3; k++) {
+      const r = [0.2, 0.13, 0.1][k]
+      out.push(tag(part(new THREE.OctahedronGeometry(r, 0).scale(1, 0.95, 1).rotateY(k * 0.9 + 0.3).rotateX(0.25).translate([-0.08, 0.2, 0.12][k], 0.05, [-0.06, 0.12, -0.22][k]), ['#ffbe35', '#ffd566', '#ff9f2e'][k], { flat: true, gloss: 1, glow: 0.12 }), PART.fixed))
     }
-    // veins showing on all four walls
-    for (let q = 0; q < 4; q++) for (let k = 0; k < 2; k++) out.push(tag(part(rock(0.075, 60 + q * 2 + k, 0).translate(k ? 0.2 : -0.17, k ? -0.16 : -0.1, 0.46).rotateY((q * Math.PI) / 2), GOLD, { flat: true, gloss: 1 }), PART.fixed))
+    for (let q = 0; q < 4; q++) for (let k = 0; k < 2; k++) out.push(tag(part(new THREE.OctahedronGeometry(k ? 0.07 : 0.1, 0).translate(k ? 0.2 : -0.14, k ? -0.18 : -0.24, 0.46).rotateY((q * Math.PI) / 2), k ? '#ffd566' : GOLD, { flat: true, gloss: 1 }), PART.fixed))
   } else if (kind === ICE) {
-    for (let v = 1; v <= 3; v++) for (let k = 0; k < 3; k++) {
-      const [x, z] = spot(0.25)
-      out.push(tag(part(put(crystal(0.07 + rnd() * 0.04, 0.2 + rnd() * 0.16), x, -0.02, z, rnd() * 3, (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.9), k ? '#d3f1f8' : '#f4fdff', { flat: true, gloss: 1 }), PART.loose, v))
-    }
+    // light caught inside: two slanted bars; a shard cluster on some
+    for (const [x, w] of [[-0.12, 0.09], [0.03, 0.04]]) out.push(tag(part(box(w, 0.02, 0.5, 0.009, 1).rotateY(-0.6).translate(x, 0.004, 0), '#c5f3fa', { glow: 0.6 }), PART.loose))
+    for (let k = 0; k < 3; k++) out.push(tag(part(put(crystal(0.1 - k * 0.02, 0.34 - k * 0.08), 0.12 - k * 0.13, -0.02, 0.12 + (k % 2) * 0.1, k, 0.15 * k, 0.28 - k * 0.3), ['#a6ecf7', '#e6fcff', '#7fdcf0'][k], { flat: true, gloss: 1 }), PART.loose, 2))
   } else if (kind === METAL) {
-    out.push(tag(part(box(0.66, 0.08, 0.66, 0.035, 1), '#8d9cbc', { gloss: 0.6 }), PART.loose))
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(tag(part(ball(0.045, 1).scale(1, 0.7, 1).translate(x * 0.25, 0.045, z * 0.25), '#cfd8e8', { gloss: 1 }), PART.loose))
-    out.push(tag(part(box(0.34, 0.03, 0.07, 0.012, 1).rotateY(0.785).translate(0, 0.05, 0), '#5a6788'), PART.loose, 1))
-    out.push(tag(part(tube(0.11, 0.11, 0.05, 6).translate(0, 0.055, 0), '#c08a5a', { gloss: 0.5 }), PART.loose, 2))
+    out.push(tag(part(box(0.62, 0.11, 0.62, 0.05, 2), '#6075b0', { gloss: 0.7 }), PART.loose))
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(tag(part(ball(0.05, 2).scale(1, 0.7, 1).translate(x * 0.21, 0.06, z * 0.21), '#e9b06a', { gloss: 1 }), PART.loose))
+    out.push(tag(part(tube(0.12, 0.12, 0.06, 6).translate(0, 0.07, 0), '#d6824a', { gloss: 0.6 }), PART.loose, 2))
   } else if (kind === CORE) {
-    const tones = ['#c9a6ff', '#8fe3f2', '#a981ee', '#f0b7f4']
-    for (let v = 0; v <= 3; v++) for (let k = 0; k < (v ? 2 : 3); k++) {
-      const a = v * 1.6 + k * 2.1
-      const tall = v ? 0.24 + rnd() * 0.12 : 0.34 - k * 0.07
-      const d = v ? 0.27 : k * 0.13
-      out.push(tag(part(put(crystal(0.07 + tall * 0.13, tall), Math.cos(a) * d, -0.03, Math.sin(a) * d, a, Math.sin(a) * 0.5 * d * 2.4, -Math.cos(a) * 0.5 * d * 2.4), tones[(v + k) % 4], { flat: true, gloss: 1, glow: 0.25 }), PART.fixed, v))
+    const tones = ['#ff8fd8', '#6ff0f2', '#b78bff', '#ff8fd8']
+    for (let v = 0; v <= 3; v++) for (let k = 0; k < (v ? 1 : 2); k++) {
+      const a = v * 1.6 + k * 2.6
+      const tall = v ? 0.3 + rnd() * 0.08 : 0.46 - k * 0.18
+      const d = v ? 0.25 : k * 0.17
+      out.push(tag(part(put(crystal(0.085 + tall * 0.13, tall), Math.cos(a) * d, -0.03, Math.sin(a) * d, a, Math.sin(a) * d * 1.2, -Math.cos(a) * d * 1.2), tones[(v + k) % 4], { flat: true, gloss: 1, glow: 0.35 }), PART.fixed, v))
     }
   }
   return out
 }
 
 export function columnGeometry(kind: number): THREE.BufferGeometry {
-  const soft = kind === METAL ? 0.06 : kind === ICE || kind === CORE ? 0.05 : 0.085
-  return build([block(0.492, kind === METAL ? 0.07 : 0.11, soft), ...details(kind)])
+  const soft = kind === METAL ? 0.085 : kind === ICE || kind === CORE ? 0.1 : 0.13
+  return build([block(0.482, soft + 0.05, soft), ...details(kind)])
 }

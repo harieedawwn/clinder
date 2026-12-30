@@ -84,5 +84,4 @@
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
   :global([data-motion='reduce']) .card { animation: none; }
-  @media (max-height: 500px) { .card img { width: 56px; height: 56px; } strong { min-height: 0; } .map { width: 48px; } .offer { gap: 8px; padding: 8px 12px; } }
 </style>

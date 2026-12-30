@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 
 export const SIZE = 24
-export const SUN = new THREE.Vector3(-0.52, 0.78, 0.36).normalize()
+export const SUN = new THREE.Vector3(-0.5, 0.78, -0.37).normalize()
 
 const dataTex = () => {
   const t = new THREE.DataTexture(new Uint8Array(SIZE * SIZE * 4), SIZE, SIZE, THREE.RGBAFormat)
@@ -31,13 +31,18 @@ export const makeShared = () => ({
   uLine: { value: 0.02 },
   /** Relief: 1 while playing; the crater view stands taller. */
   uTall: { value: 1 },
+  /** The lit stage: centre x, z and half sizes of the pit. */
+  uPit: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** How strongly the world sinks into the dark away from the pit. */
+  uFall: { value: 1 },
 })
 export type Shared = ReturnType<typeof makeShared>
 
 export const LIGHT = /* glsl */ `
 uniform vec3 uSun, uShade, uWarm, uBlastCol, uMarkCol;
 uniform float uGain, uCast, uDim, uTall;
-uniform vec4 uBlast;
+uniform vec4 uBlast, uPit;
+uniform float uFall;
 uniform sampler2D uHeights, uMarks;
 const float N = ${SIZE}.0;
 float heightAt(vec2 c) {
@@ -65,17 +70,28 @@ float sunlit(vec3 p) {
 vec3 toon(vec3 base, vec3 n, vec3 p, vec3 v, vec2 mat) {
   float d = dot(n, uSun);
   float lit = sunlit(p);
-  float mid = smoothstep(.02, .06, d) * lit;
-  float top = smoothstep(.70, .74, d) * lit;
-  vec3 col = base * mix(uShade, vec3(1.), mid);
-  col = mix(col, col * 1.07 + uWarm, top);
+  float mid = smoothstep(-.02, .1, d) * lit;
+  float top = smoothstep(.66, .78, d) * lit;
+  // shaded side: cool, richer in colour, with a little light coming back up from the ground
+  float grey = dot(base, vec3(.33));
+  vec3 cool = max(mix(vec3(grey), base, 1.25), 0.) * uShade * (1. + .16 * max(n.z, 0.) + .1 * n.y);
+  vec3 col = mix(cool, base, mid);
+  col = mix(col, col * 1.12 + uWarm * (grey * 1.7), top);
+  // the rounded edge that faces the sun catches a clean line of light
+  col = mix(col, col * .5 + vec3(.56, .53, .46), smoothstep(.915, .955, d) * lit * .72);
   // gloss: one hard window of light
   float sp = dot(n, normalize(uSun + v));
   col = mix(col, vec3(1.), smoothstep(.965, .975, sp) * mat.x * mix(.35, 1., lit));
   // rim: the sky catching upper edges
   float rim = smoothstep(.62, .7, 1. - max(dot(n, v), 0.)) * smoothstep(.1, .5, n.y);
-  col += rim * .10 * vec3(.8, .9, 1.);
+  col += rim * .07 * vec3(.8, .9, 1.);
   col *= uGain;
+  // stage light: warm at the pit, sinking into blue night further out
+  if (uCast > .5) {
+    vec2 q = max(abs(p.xz - uPit.xy) - uPit.zw, 0.);
+    float far = smoothstep(.5, 7., length(q)) * uFall;
+    col *= mix(vec3(1.05, 1.01, .95), vec3(.36, .37, .66), far);
+  }
   col = mix(col, col * vec3(.34, .3, .52), uDim);
   if (uBlast.w > 0.) {
     vec2 to = uBlast.xy - p.xz;

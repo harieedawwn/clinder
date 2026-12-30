@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { SIZE, type Shared } from './toon'
 import { box, build, part } from './geo'
 
-const TILE_H = 0.3
+const TILE_H = 0.4
 const M = new THREE.Matrix4()
 const Q = new THREE.Quaternion()
 const E = new THREE.Euler()
@@ -14,11 +14,25 @@ const S = new THREE.Vector3()
 export const cellX = (i: number) => (i % SIZE) + 0.5 - SIZE / 2
 export const cellZ = (i: number) => Math.floor(i / SIZE) + 0.5 - SIZE / 2
 
+/** Darker toward the foot, like coloured resin with light inside. */
+function resin(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const y = g.attributes.position
+  const c = g.attributes.color
+  for (let i = 0; i < y.count; i++) {
+    const k = Math.min(1, Math.max(0, y.getY(i) / TILE_H))
+    c.setXYZ(i, 0.66 + 0.34 * k, 0.6 + 0.4 * k, 0.74 + 0.26 * k)
+  }
+  return g
+}
+
 export function tileGeometry(): THREE.BufferGeometry {
   return build([
-    part(box(0.9, TILE_H, 0.9, 0.1, 3).translate(0, TILE_H / 2, 0), '#ffffff', { gloss: 0.9 }),
-    // a raised lens on top, a hair lighter, like moulded resin
-    part(box(0.6, 0.08, 0.6, 0.039, 2).translate(0, TILE_H, 0), [1.06, 1.06, 1.06], { gloss: 0.9 }),
+    resin(part(box(0.93, TILE_H, 0.93, 0.15, 4).translate(0, TILE_H / 2, 0), '#ffffff')),
+    // a soft cushion on top, a little lighter
+    part(box(0.6, 0.1, 0.6, 0.048, 3).translate(0, TILE_H - 0.005, 0), [1.1, 1.1, 1.1]),
+    // the window it reflects, always in the same corner
+    part(box(0.2, 0.012, 0.07, 0.005, 2).rotateY(0).translate(-0.13, TILE_H + 0.047, -0.2), [1.9, 1.9, 1.9], { glow: 1 }),
+    part(box(0.07, 0.012, 0.07, 0.005, 2).translate(0.04, TILE_H + 0.047, -0.2), [1.9, 1.9, 1.9], { glow: 1 }),
   ])
 }
 

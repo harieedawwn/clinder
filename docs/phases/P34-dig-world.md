@@ -24,3 +24,4 @@ pitch variation, layered recorded variants for big tiers (no synthesized explosi
 - Measured at 360×780, CPU 4×, GL draws stubbed: T3–T5 blasts p95 ≤ 3 ms script per frame, one 25 ms frame on the very first blast (inside its hit-stop); 0 frames while idle. The sandbox only has a software GPU, so 60 fps must be judged on a phone.
 - Added `tests/e2e/dig.mjs` (outside Touches; real drags, all 24 bombs in step with the engine). Tests step the clock with `__dig.game.stage.advance(ms)`.
 - Open: sounds never heard by ear; the PWA precaches the 674 KB game chunk for everyone (vite.config.ts, decide in P35/P36); mp3 files are not precached, so blasts are silent offline until heard once.
+- After the user saw the first build: night backdrop, stage light on the pit, deeper palette, rounder blocks, new details and tiles; landscape layout removed. See spec §7 "Mood" and docs/DESIGN.md "Screen".

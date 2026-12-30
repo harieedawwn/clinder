@@ -19,14 +19,11 @@ export class Tray {
   dim: boolean[] = []
   private born: number[] = []
   private zone = { x: 0, y: 0, w: 1, h: 1 }
-  /** Slots stacked (phones held sideways). */
-  private column = false
   private dirty = true
 
   constructor(private stage: Stage) {}
 
-  layout(x: number, y: number, w: number, h: number, column: boolean): void {
-    this.column = column
+  layout(x: number, y: number, w: number, h: number): void {
     this.zone = { x, y, w, h }
     this.dirty = true
   }
@@ -49,15 +46,14 @@ export class Tray {
 
   centre(slot: number): { x: number; y: number } {
     const z = this.zone
-    const k = (slot + 0.5) / this.pieces.length
-    return this.column ? { x: z.x + z.w / 2, y: z.y + z.h * k } : { x: z.x + z.w * k, y: z.y + z.h / 2 }
+    return { x: z.x + (z.w * (slot + 0.5)) / this.pieces.length, y: z.y + z.h / 2 }
   }
 
   /** Slot under a canvas point; the whole third is grabbable. */
   slotAt(px: number, py: number): number {
     const z = this.zone
     if (py < z.y - 6 || px < z.x || px >= z.x + z.w) return -1
-    const k = Math.floor((this.column ? (py - z.y) / z.h : (px - z.x) / z.w) * this.pieces.length)
+    const k = Math.floor(((px - z.x) / z.w) * this.pieces.length)
     return this.pieces[k] ? k : -1
   }
 
@@ -66,8 +62,7 @@ export class Tray {
     if (!p) return 1
     const b = boxOf(p.id)
     const z = this.zone
-    const n = this.pieces.length
-    return Math.min(30, (z.w / (this.column ? 1 : n) - 18) / b.w, (z.h / (this.column ? n : 1) - 22) / (b.h * 0.86))
+    return Math.min(30, (z.w / this.pieces.length - 18) / b.w, (z.h - 22) / (b.h * 0.86))
   }
 
   step(dt: number): boolean {

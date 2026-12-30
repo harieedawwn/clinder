@@ -19,6 +19,7 @@
   import BombSlots from './BombSlots.svelte'
   import EnergyBar from './EnergyBar.svelte'
   import { Game } from './game'
+  import { NIGHT } from './gl/palette'
   import { frames } from './gl/stage'
   import { charge, labRun, maxLevels, refill, sampleItems, widen } from './lab'
   import OfferPick from './OfferPick.svelte'
@@ -122,17 +123,13 @@
   function layout() {
     if (!game || !field) return
     const f = field.getBoundingClientRect()
-    const side = f.height < 460 && f.width > f.height
     const h = head.getBoundingClientRect()
     const b = foot.getBoundingClientRect()
     const trayH = Math.max(92, Math.min(124, f.height * 0.16))
-    const w = Math.min(f.width, 460)
     game.layout(
-      orbit ? { x: 0, y: 0, w: 0, h: 0 } : side ? { x: f.width - 104, y: -1, w: 105, h: f.height + 2 } : { x: 0, y: b.top - f.top, w: f.width, h: f.bottom - b.top + 1 },
-      side
-        ? { w: f.width, h: f.height, top: 4, bottom: 4, left: h.right - f.left, right: 108 }
-        : { w: f.width, h: f.height, top: h.bottom - f.top, bottom: orbit ? 70 : f.bottom - b.top, left: 0, right: 0 },
-      side ? { x: f.width - 104, y: 0, w: 104, h: f.height, column: true } : { x: (f.width - w) / 2, y: f.height - trayH, w, h: trayH, column: false },
+      orbit ? { x: 0, y: 0, w: 0, h: 0 } : { x: 0, y: b.top - f.top, w: f.width, h: f.bottom - b.top + 1 },
+      { w: f.width, h: f.height, top: orbit ? 10 : h.bottom - f.top, bottom: orbit ? 70 : f.bottom - b.top, left: 0, right: 0 },
+      { x: 0, y: f.height - trayH, w: f.width, h: trayH },
     )
     const p = purse.getBoundingClientRect()
     game.stage.purse = { x: p.left - f.left + 10, y: p.top - f.top + p.height / 2 }
@@ -140,8 +137,7 @@
 
   function retheme() {
     if (!game) return
-    const st = getComputedStyle(document.documentElement)
-    game.stage.retheme(st.colorScheme.includes('dark'), st.getPropertyValue('--bg').trim())
+    game.stage.retheme(getComputedStyle(document.documentElement).colorScheme.includes('dark'))
     game.stage.reduced = game.stage.rig.reduced = motionReduced()
   }
 
@@ -185,7 +181,7 @@
 
 <svelte:window onpointerup={() => void decodeBlasts()} />
 
-<div class="dig" bind:this={field} class:ready>
+<div class="dig" bind:this={field} class:ready style:--night={NIGHT}>
   <canvas bind:this={canvas} aria-label="Hố đào"></canvas>
 
   <div class="head" bind:this={head} class:gone={orbit}>
@@ -210,6 +206,7 @@
   </div>
 
   {#if orbit}<div class="done"><Button variant="primary" onclick={() => look(false)}>Chơi tiếp</Button></div>{/if}
+  <p class="turn">Xoay dọc máy để chơi</p>
   {#if failed}<p class="note" role="alert">{failed}</p>{/if}
 
   {#if ask}
@@ -230,14 +227,19 @@
 
 <style>
   .dig {
-    position: relative; height: calc(100dvh - 56px - var(--safe-t)); min-width: 0; overflow: hidden; overscroll-behavior: none;
+    position: relative; height: calc(100dvh - 56px - var(--safe-t)); width: min(100%, 560px); margin: 0 auto; border-radius: 22px 22px 0 0; background: var(--night); min-width: 0; overflow: hidden; overscroll-behavior: none;
     user-select: none; -webkit-user-select: none;
   }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 260ms; -webkit-touch-callout: none; }
   .ready canvas { opacity: 1; }
-  .head, .foot { position: absolute; left: 50%; translate: -50% 0; width: min(100%, 460px); padding: 0 12px; min-width: 0; pointer-events: none; transition: opacity 200ms; }
+  .head, .foot { position: absolute; left: 50%; translate: -50% 0; width: 100%; padding: 0 14px; min-width: 0; pointer-events: none; transition: opacity 200ms; }
   .head > :global(*), .row > :global(*), .foot > :global(*) { pointer-events: auto; }
-  .head { top: 0; padding-bottom: 10px; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  /* the controls belong to the game's night, whatever the app theme; questions keep the reader's theme */
+  .head, .foot {
+    --ink: #f4ecff; --muted: #b9add4; --raised: #342a52; --line: #4b3f70; --accent: #ffc247; --on-accent: #2c1a06; --mark-strong: #ffc247;
+    color: var(--ink);
+  }
+  .head { top: 0; padding-bottom: 10px; padding-top: 4px; background: var(--night); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .row { display: flex; align-items: center; justify-content: space-between; min-width: 0; pointer-events: none; }
   .foot { bottom: calc(clamp(92px, 16%, 124px) + 4px); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 62px; }
   .gone { opacity: 0; visibility: hidden; }
@@ -247,7 +249,7 @@
   @keyframes hop { 40% { transform: scale(1.22); } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .boom {
-    min-height: 50px; padding: 0 14px; border-radius: var(--r-ctl); background: var(--bad); color: var(--on-accent); font-size: var(--fs-md); font-weight: 600; line-height: 1.4; white-space: nowrap;
+    min-height: 50px; padding: 0 14px; border-radius: var(--r-ctl); background: #e8503f; color: #fff; font-size: var(--fs-md); font-weight: 600; line-height: 1.4; white-space: nowrap;
     animation: hop 200ms var(--ease-out); transition: transform 120ms var(--ease-out);
   }
   .boom:active { transform: scale(0.96); }
@@ -258,13 +260,9 @@
   .end { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; place-self: center; padding: 24px; }
   .done { position: absolute; left: 0; right: 0; bottom: calc(16px + var(--safe-b)); display: grid; place-items: center; }
   .note { position: absolute; inset: 40% 16px auto; text-align: center; }
-  @media (max-height: 516px) and (orientation: landscape) {
-    .dig { height: calc(100dvh - 48px - var(--safe-t)); }
-    .head { left: var(--safe-l); translate: none; width: 208px; padding: 0 0 0 12px; background: none; box-shadow: none; }
-    .row { padding: 0 0 0 12px; border-radius: var(--r-ctl); background: var(--raised); border: 1px solid var(--line); }
-    .head { padding-top: 8px; }
-    .foot { left: var(--safe-l); translate: none; width: 208px; padding: 0 0 0 12px; bottom: 8px; flex-direction: column; align-items: stretch; }
-  }
+  /* Portrait only (docs/DESIGN.md "Screen"): a phone on its side is asked to turn back. */
+  .turn { display: none; position: absolute; inset: 0; place-items: center; background: var(--night); color: #f4ecff; font-size: var(--fs-lg); font-weight: 600; }
+  @media (max-height: 460px) and (orientation: landscape) { .turn { display: grid; } }
   :global([data-motion='reduce']) .hop, :global([data-motion='reduce']) .boom { animation: none; }
   @media (prefers-reduced-motion: reduce) { .hop, .boom { animation: none; } }
 </style>

@@ -19,7 +19,7 @@ export class BombView {
 
   /** Set down on a cell, on top of a tile if there is one. */
   land(at: number, onTile: boolean, dir: Dir, aimed: boolean): void {
-    this.base = onTile ? 0.3 : 0
+    this.base = onTile ? 0.44 : 0
     this.group.position.set(cellX(at), this.base, cellZ(at))
     this.turn(dir, aimed)
     this.t = 0

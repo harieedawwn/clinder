@@ -92,7 +92,11 @@ void main() {
   vec3 base = vC;
   if (vS.w < .5) {
     base = strata(vec3(vP.x, vY, vP.z), n, vS.x, vS.z);
-    base *= 1. + (vS.z - .5) * .07;
+    base *= 1. + (vS.z - .5) * .09;
+    // enamel: each block is lighter toward the sun, and dark where it meets its neighbours
+    vec2 f = fract(g) - .5;
+    if (n.y > .4) base *= 1. + dot(f, normalize(uSun.xz)) * .3;
+    base *= mix(.58, 1., smoothstep(0., .42, vY));
     if (vS.x < uLayers - .5 && n.y > .7) base = mix(base * vec3(.56, .5, .66), base, smoothstep(.022, .034, crack(g, vS.z)));
   }
   vec3 c = toon(base, n, vP, v, vMat);
@@ -252,7 +256,7 @@ export class Terrain {
   private writeHeights(): void {
     const tex = this.shared.uHeights.value
     const d = tex.image.data as Uint8Array
-    for (let i = 0; i < this.kind.length; i++) d[i * 4] = Math.round(Math.min(2, Math.max(Terrain.full(this.kind[i], this.hp[i]), this.tileTop[i] ? 0.3 : 0)) * 127.5)
+    for (let i = 0; i < this.kind.length; i++) d[i * 4] = Math.round(Math.min(2, Math.max(Terrain.full(this.kind[i], this.hp[i]), this.tileTop[i] ? 0.4 : 0)) * 127.5)
     tex.needsUpdate = true
   }
 

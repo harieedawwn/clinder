@@ -20,6 +20,13 @@ one thing stands out per screen; beauty from light, depth and motion, not decora
 - Radius: card 20, control 14, chip 12, sheet 28. Elevation `--lift` (cards) and `--float` (sheets).
 - Controls sit on `--well`; selected = tint + ring or filled accent, never colour alone.
 
+## Screen (user decision, 2026-12-30)
+The app is **always portrait**. The user's words: "đừng làm màn hình ngang… chúng ta sẽ cho app ở màn hình phẳng luôn luôn là thế" (read as: upright).
+- Never design, plan or test a landscape layout. Phase files and specs must not ask for one.
+- The installed app is locked upright (`orientation` in `public/manifest.webmanifest`). Games on a sideways phone show one line, "Xoay dọc máy để chơi".
+- Wide screens (tablet, desktop): games keep their upright column, max 560px, centred. Other screens keep their page layout.
+- Landscape rules left in older screens may be deleted when a phase touches that screen; don't extend them.
+
 ## Type
 Be Vietnam Pro (UI) and Lora (essays, long passages), vietnamese subsets. Scale 0.8125 / 0.875 / 1 / 1.125 / 1.375 / 1.75 rem.
 Tabular numbers for scores and timers. Touch targets 44–48 px.

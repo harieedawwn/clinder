@@ -88,8 +88,8 @@ export class Game {
   }
 
   /** `band`: the page-coloured strip behind the bombs and the tray. */
-  layout(band: Stage['band'], frame: Frame, tray: { x: number; y: number; w: number; h: number; column: boolean }): void {
-    this.tray.layout(tray.x, tray.y, tray.w, tray.h, tray.column)
+  layout(band: Stage['band'], frame: Frame, tray: { x: number; y: number; w: number; h: number }): void {
+    this.tray.layout(tray.x, tray.y, tray.w, tray.h)
     this.stage.band = band
     this.stage.resize(frame)
   }

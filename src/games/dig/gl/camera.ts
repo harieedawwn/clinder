@@ -14,6 +14,8 @@ export interface Frame { w: number; h: number; top: number; bottom: number; left
 
 export class Rig {
   readonly cam = new THREE.PerspectiveCamera(FOV, 1, 4, 260)
+  /** Centre and half size of the pit, for the stage light. */
+  readonly pit = { x: 0, z: 0, hx: 1, hz: 1 }
   /** World units per CSS px at the target. */
   upp = 0.02
   orbiting = false
@@ -47,6 +49,7 @@ export class Rig {
     }
     if (x1 <= x0) return
     this.box = { x0: x0 - SIZE / 2, x1: x1 - SIZE / 2, z0: z0 - SIZE / 2, z1: z1 - SIZE / 2 }
+    Object.assign(this.pit, { x: (this.box.x0 + this.box.x1) / 2, z: (this.box.z0 + this.box.z1) / 2, hx: (this.box.x1 - this.box.x0) / 2, hz: (this.box.z1 - this.box.z0) / 2 })
     this.aim()
     if (instant) this.snap = true
   }

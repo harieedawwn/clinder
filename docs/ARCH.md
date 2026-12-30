@@ -70,4 +70,4 @@ Backup: Settings → Sao lưu exports/imports all sets + progress as one `.json`
 ## Viewport rules
 `100dvh` (fallback `100vh`), `env(safe-area-inset-*)` padding, `interactive-widget=resizes-content` already in index.html.
 Root font-size: 15px < 600px wide, 16px tablet, 16–17px desktop; user text-size setting multiplies it.
-Use container queries for components, media queries only for page layout. Landscape phones (height < 500px): compact vertical spacing, player uses two columns when width ≥ 2×height.
+Use container queries for components, media queries only for page layout. Portrait only: no landscape layouts (docs/DESIGN.md "Screen").

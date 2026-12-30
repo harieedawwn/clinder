@@ -23,5 +23,5 @@ function oklchToRgb(l: number, c: number, hDeg: number): [number, number, number
 
 /** Ink colours 0–255 for the current theme. */
 export function inkColors(dark: boolean): [number, number, number][] {
-  return HUES.map((h, i) => oklchToRgb(dark ? 0.8 : 0.84, CHROMA[i] * (dark ? 0.85 : 1), h))
+  return HUES.map((h, i) => oklchToRgb(dark ? 0.75 : 0.78, CHROMA[i] * 1.22, h))
 }
