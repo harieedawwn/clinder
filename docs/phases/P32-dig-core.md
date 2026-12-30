@@ -22,5 +22,5 @@ Expose an event stream (placed, cleared, charged, exploded{cells, layersPeeled, 
 - UI must: feed `answered` events into the set's progress, add `run.playMs` before `updateRecords`, pass the drag `dir` for `aimed()` bombs, set `run.learn.order` from the game settings.
 - Choices beyond the spec: an armed bomb counts as filled for lines and may sit on a block; Kích nổ also fires timers (×1; ×2 only when the timer runs out); "bigger energy charges" = Sạc khỏe (+20% energy per level); Nhân bản is offered only after a bomb was used.
 - Tuned after soak: charge = 3+√area and tier bonus at area 60/150 (the spec numbers made the pit huge, questions rare, phá đảo only 27%).
-- Soak (200+200, 600 actions): careful loses 0, 93% reach phá đảo (~390 actions, ~70 questions); random (25% right) loses 200/200, far above the 30% floor: check by hand in P35.
+- Soak (200+200, 600 actions): careful loses 0, 89% reach phá đảo (~390 actions, ~70 questions); random (25% right) loses 200/200, far above the 30% floor: check by hand in P35.
 - Open for P35 playtest: a long run digs ~500 of 576 cells, so the world may need to grow (`WORLD` in config.ts). Soak adds ~30 s to verify; bomb data changes need `vitest -u`.
