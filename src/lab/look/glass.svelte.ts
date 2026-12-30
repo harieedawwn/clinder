@@ -9,7 +9,7 @@ interface Brands { userAgentData?: { brands: { brand: string }[] } }
 
 function best(): Tier {
   if (matchMedia('(prefers-reduced-transparency: reduce)').matches) return 'solid'
-  if (!CSS.supports('backdrop-filter', 'blur(1px)') && !CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) return 'solid'
+  if (!CSS.supports('backdrop-filter', 'blur(1px)') && !CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) return 'solid' // slop-ok: user asked
   const chromium = (navigator as Navigator & Brands).userAgentData?.brands.some((b) => b.brand === 'Chromium')
   return chromium && matchMedia('(hover: hover) and (pointer: fine)').matches ? 'lens' : 'blur'
 }
