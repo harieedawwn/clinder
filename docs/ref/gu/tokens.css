@@ -1,0 +1,16 @@
+/* Reference values from Noteri. A starting point, not a requirement: keep the relationships, pick your own hue if the product needs one. */
+:root {
+  --bg: #F7F5F0;          /* warm paper, never pure white */
+  --surface: #FFFFFF; --surface-2: #EDEAE4;
+  --ink: #16181D; --ink-2: #60646D;
+  --accent: #243BB2;      /* ink still wet in the bottle, OKLCH .42 .19 268 */
+  --on-accent: #FFFFFF; --danger: #B93B28;
+  --clay: #C8643F; --teal: #3E8E8A; --violet: #6B5BB5; --olive: #7C9A4A; --ochre: #C49A55; --plum: #C2577A; /* second colours, muted, flat */
+  --paper-cream: #FBF3DC; --paper-pink: #FBE3DA; --paper-blue: #E3ECF8; --paper-mint: #E2F1E6; --paper-yellow: #FFF4C2;
+  --r-field: 12px; --r-button: 14px; --r-chip: 16px; --r-card: 20px; --r-sheet: 28px;
+  --touch: 48px;
+}
+[data-theme="dark"] {
+  --bg: #0D0E11; --surface: #17191E; --surface-2: #22242A; --ink: #F2F0EC; --ink-2: #9A9DA6;
+  --accent: #93B0FE; --on-accent: #0E1430; --danger: #FF8A73;
+}

@@ -1,0 +1,5 @@
+Tôi gửi kèm một file zip là "gu" của tôi. Giải nén, đọc README.md trước, rồi xem ảnh trong anh/, icon/bang-icon.png và logo/khoi-1024.png.
+
+Việc: thiết kế giao diện, logo và icon cho web làm bài trắc nghiệm của tôi theo gu này. Cậu cứ tự do sáng tạo: giữ tinh thần, đừng chép lại Noteri và đừng dùng lại logo của nó. Tôi thích icon đặc như trong bảng icon.
+
+Trước khi làm cả web, cho tôi xem một ảnh gồm 3 hướng logo khác hẳn nhau, và một màn làm bài thật trên điện thoại. Tôi chọn xong thì làm tiếp.
