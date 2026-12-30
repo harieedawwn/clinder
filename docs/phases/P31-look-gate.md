@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-30 15:38
+Status: DONE
 Needs: -
 Touches: src/lab/look/** (new), src/main.ts (lab entry; router/App left to P30), scripts/look/** (new), public/look/** (preview assets), docs/ref/look-gate-*.png
 Model: Opus 5.5 · medium — first-time aesthetics; this page decides the whole v3 look
@@ -16,7 +16,15 @@ Build ONE preview page `#/lab/look` (real tokens, real Vietnamese content, phone
 6. Palette: current vs refined v3 colours.
 Build the pieces as real, reusable tokens/components in src/lab/look so P33 (Sonnet) can lift the chosen pieces. No changes to real screens.
 ## Done when
-- [ ] Page works at 360px and 1440px, light and dark; glass falls back to solid under reduced transparency.
-- [ ] Contact sheets committed; report gives the link https://harieedawwn.github.io/clinder/#/lab/look and lists the choices for the user (A/B/C per item).
-- [ ] slop_scan clean (glass marked `slop-ok: user asked`); `npm run verify` passes.
+- [x] Page works at 360px and 1440px, light and dark; glass falls back to solid under reduced transparency.
+- [x] Contact sheets committed; report gives the link https://harieedawwn.github.io/clinder/#/lab/look and lists the choices for the user (A/B/C per item).
+- [x] slop_scan clean (glass marked `slop-ok: user asked`); `npm run verify` passes.
 ## Log
+- USER PICK, icon: "Bậc" (stepped cards), back cards honey + fired clay (`public/look/icon.svg`, `icon-small.svg` for 16–32 px; generator `scripts/look/icons.mjs`). The other two variants and the blue cards were rejected and removed.
+- Still open for the user: Nền (Lụa / Mực loang), Màu (Đang dùng / Mới), Chọn cách học (Hai cột / Ba cột), Đáp án (Phiếu tô / Khối đặc / Dạ quang). The page's "Sao chép" button gives the picks as text. Page defaults: Lụa, Mới, Hai cột, Phiếu tô.
+- Mounted from `src/main.ts`, not router/App (P30 held those). P33: delete that branch with `src/lab/look`.
+- Backgrounds are laid over --bg with multiply (light) / screen (dark), so one picture tints to every palette; ≤ 25 KB each. `body` must have no background or it hides the z-index:-1 layer.
+- Sheets morph with transform + clip-path (`motion.ts` cover/fly), not View Transitions: a VT snapshot loses backdrop-filter and cannot be reversed midway. Theme switch still uses `themeReveal`.
+- Refraction only on Chromium with a mouse; the frame probe drops lens → blur → solid. Reduced transparency → solid.
+- Avoid class names .stack .ink .fall .dragging in new components: global styles in desk.css/motion.css hit them.
+- Not tried on real phones (Safari glass, frame rate).

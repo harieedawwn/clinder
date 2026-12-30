@@ -1,0 +1,74 @@
+/* v3 look tokens and shared classes, scoped to [data-look]. P33 lifts the chosen parts into src/styles. */
+[data-look] {
+  --clay: #b9573a; --teal: #2f7f7b; --olive: #6c8140; --ochre: #a97a2e; --plum: #a94a6b;
+  --well: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hair: color-mix(in srgb, var(--ink) 11%, transparent);
+  --glass-tint: 78%; --rim-top: rgb(255 255 255 / 0.85); --rim-low: rgb(22 24 29 / 0.10); --rim: rgb(22 24 29 / 0.06);
+  --lift: 0 1px 2px rgb(22 20 16 / 0.05), 0 4px 14px rgb(22 20 16 / 0.05);
+  --float: 0 2px 6px rgb(22 20 16 / 0.08), 0 12px 28px rgb(22 20 16 / 0.12), 0 32px 72px rgb(22 20 16 / 0.14);
+  --r-card: 20px; --r-ctl: 14px; --r-chip: 12px; --r-sheet: 28px;
+}
+[data-look][data-theme='dem'] {
+  --clay: #cf7a5c; --teal: #4fa19b; --olive: #90a761; --ochre: #c99b50; --plum: #c97190;
+  --glass-tint: 66%; --rim-top: rgb(255 255 255 / 0.20); --rim-low: rgb(0 0 0 / 0.40); --rim: rgb(255 255 255 / 0.07);
+  --lift: none; --float: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.4), 0 40px 80px rgb(0 0 0 / 0.35);
+}
+[data-look='v3'][data-theme='sang'] {
+  --bg: #f6f3ec; --surface: #fffefb; --raised: #ffffff; --ink: #17181c; --muted: #5d6069; --line: #e3ded3;
+  --accent: #21409f; --on-accent: #ffffff; --accent-soft: #e1e7f7; --mark: #ffe070; --mark-strong: #edb91c;
+  --good: #1b6e4c; --good-soft: #dbeee1; --bad: #ac3a2c; --bad-soft: #f8e2db;
+}
+[data-look='v3'][data-theme='la'] {
+  --bg: #f0f1e8; --surface: #fdfdf8; --raised: #ffffff; --ink: #18201a; --muted: #586459; --line: #dadfcf;
+  --accent: #235c43; --on-accent: #ffffff; --accent-soft: #dbe9dd; --mark: #f5da7e; --mark-strong: #d3a42c;
+  --good: #2a6d3f; --good-soft: #dcecd9; --bad: #a83e30; --bad-soft: #f5e1d9;
+}
+[data-look='v3'][data-theme='dao'] {
+  --bg: #f8efe8; --surface: #fffbf7; --raised: #ffffff; --ink: #2a1c19; --muted: #735d57; --line: #ecdcd1;
+  --accent: #943a30; --on-accent: #ffffff; --accent-soft: #f7ded6; --mark: #ffd79a; --mark-strong: #e79a45;
+  --good: #286c4a; --good-soft: #dcedde; --bad: #ad2f38; --bad-soft: #f8dbda;
+}
+[data-look='v3'][data-theme='oai'] {
+  --bg: #f1eef3; --surface: #fdfcfe; --raised: #ffffff; --ink: #1e1a2b; --muted: #635d72; --line: #dfd9e6;
+  --accent: #51409c; --on-accent: #ffffff; --accent-soft: #e5e0f4; --mark: #ffe181; --mark-strong: #e2b32f;
+  --good: #286d50; --good-soft: #dceee4; --bad: #aa3a3c; --bad-soft: #f6dfde;
+}
+[data-look='v3'][data-theme='dem'] {
+  --bg: #0e0f13; --surface: #191b21; --raised: #24272f; --ink: #f1efea; --muted: #a2a5ae; --line: #2d3038;
+  --accent: #9db5ff; --on-accent: #0d1536; --accent-soft: #26325c; --mark: #665213; --mark-strong: #e4be45;
+  --good: #7ad1a4; --good-soft: #193b2c; --bad: #f18e7f; --bad-soft: #472620;
+}
+
+html[data-look] body { background: none; }
+
+/* Fixed picture behind the page; one asset per theme brightness, tinted by --bg through blending. */
+.look-bg {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--bg); background-repeat: no-repeat;
+  background-position: right top; background-size: max(100vw, 720px) auto; background-blend-mode: multiply;
+}
+[data-theme='dem'] .look-bg { background-blend-mode: screen; }
+
+/* Glass: floating layers only, never behind question text. */
+.glass { position: relative; background: var(--raised); box-shadow: inset 0 0 0 1px var(--rim); }
+.glass::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--rim-top), inset 0 -1px 0 var(--rim-low);
+}
+[data-glass='blur'] .glass, [data-glass='lens'] .glass {
+  background: color-mix(in srgb, var(--raised) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+  backdrop-filter: blur(28px) saturate(1.4); /* slop-ok: user asked for glass on floating layers */
+}
+[data-glass='lens'] .glass { backdrop-filter: var(--lens, blur(28px) saturate(1.4)); /* slop-ok: user asked for glass on floating layers */ }
+
+.look-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px;
+  border-radius: var(--r-ctl); font-weight: 600; line-height: 1.4; background: var(--well); color: var(--ink);
+}
+.look-btn.main { background: var(--accent); color: var(--on-accent); }
+.look-btn.round { width: 48px; padding: 0; border-radius: 50%; }
+.look-btn:disabled { opacity: 0.45; cursor: default; }
+.tap { transition: transform 160ms var(--ease-out); }
+.tap:active:not(:disabled) { transform: scale(0.97); }
+
+html:has(dialog.look-top[open]) { overflow: hidden; }
