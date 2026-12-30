@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30 16:03 UTC
 Needs: P31, P30
 Touches: src/styles/**, src/ui/**, src/lib/motion*.ts, src/lib/vt.ts, public/*.svg, public/icons/**, public/bg/**, scripts/icons.mjs, scripts/og.mjs, index.html, src/views/** (except src/views/Challenge), docs/DESIGN.md
 Model: Sonnet 5.5 · medium — the look is decided and built as components in P31; this phase lifts it into the system and applies it to every screen. Stop and mark PARTIAL after part A if context gets heavy.
