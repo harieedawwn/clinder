@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-30T17:50Z
 Needs: P36
 Touches: tests/**, plus fixes anywhere needed
 Model: Sonnet 5.5 · high — finding bugs is the whole job
