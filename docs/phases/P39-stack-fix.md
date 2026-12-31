@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-31T01:47Z
 Needs: -
 Touches: src/views/Play/**, src/play/**, src/ui/**, src/views/Home/**, src/state/**, src/core/** (bug fix only)
 Model: Sonnet 5.5 · medium — reproduce-and-fix plus one well-defined UI change
