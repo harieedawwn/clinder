@@ -1,4 +1,5 @@
-// Card deal transitions (docs/DESIGN.md motion #1). Transform + opacity only; reduced motion → short fade.
+// Card-stack transitions (docs/DESIGN.md motion #4). Transform + opacity only; reduced motion → short crossfade.
+// Forward: the top card flies off to the left and the card under it rises. Back: the previous card returns from the left.
 import type { TransitionConfig } from 'svelte/transition'
 
 const SPRING: [number, number][] = [[0, 0], [0.07, 0.5], [0.15, 0.86], [0.24, 1.02], [0.3, 1.04], [0.41, 1.01], [1, 1]]
@@ -17,24 +18,24 @@ export function spring(t: number): number {
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 const reduced = () => document.documentElement.dataset.motion === 'reduce'
+const fade: TransitionConfig = { duration: 140, css: (t) => `opacity:${t}` }
 
-/** Leaving card: up and away to the side of travel (−dir), slight rotation, fade. */
-export function leave(_: Element, { dir }: { dir: number }): TransitionConfig {
-  if (reduced()) return { duration: 120, css: (t) => `opacity:${t}` }
-  return {
-    duration: 220,
-    easing: easeOut,
-    css: (t, u) => `transform-origin:${dir > 0 ? '0' : '100%'} 100%;transform:translate3d(${-72 * dir * u}px,${-10 * u}px,0) rotate(${-5 * dir * u}deg);opacity:${t}`,
-  }
+/** Where the card directly under the top one sits (keep equal to `.deck::before`). */
+const under = (k: number) => `translate3d(0,${-9 * k}px,0) scale(${1 - 0.035 * k}) rotate(${0.8 * k}deg)`
+/** A card off the edge (`side` -1 left, 1 right): `k` 0 = on the pile, 1 = gone. `from` = where the finger left it (px). */
+const aside = (k: number, from = 0, side = -1) => `translate3d(calc(${from * (1 - k)}px + ${115 * k * side}%),0,0) rotate(${from * (1 - k) * 0.03 + 8 * k * side}deg)`
+
+/** Leaving card: flies off (forward) or sinks into the stack under the returning one (back). */
+export function leave(node: Element, { dir, side }: { dir: number; side: number }): TransitionConfig {
+  if (reduced()) return fade
+  const from = Number((node as HTMLElement).dataset.dx) || 0
+  if (dir > 0) return { duration: 340, easing: easeOut, css: (t, u) => `z-index:2;transform:${aside(u, from, side)};opacity:${Math.min(1, t * 3)}` }
+  return { duration: 320, easing: easeOut, css: (t, u) => `z-index:1;transform:translate3d(${from * t}px,0,0) ${under(u)};opacity:${1 - u * u}` }
 }
 
-/** Arriving card: rises from the stack beneath. */
+/** Arriving card: rises from the stack (forward) or comes back from the side (back). */
 export function deal(_: Element, { dir }: { dir: number }): TransitionConfig {
-  if (reduced()) return { duration: 120, css: (t) => `opacity:${t}` }
-  return {
-    duration: 300,
-    delay: 80,
-    easing: spring,
-    css: (t, u) => `transform:translate3d(${20 * dir * u}px,${12 * u}px,0) scale(${0.97 + 0.03 * t});opacity:${Math.min(1, t * 2)}`,
-  }
+  if (reduced()) return fade
+  if (dir > 0) return { duration: 360, easing: spring, css: (_t, u) => `z-index:1;transform:${under(u)}` }
+  return { duration: 380, easing: spring, css: (t, u) => `z-index:3;transform:${aside(u)};opacity:${Math.min(1, t * 3)}` }
 }

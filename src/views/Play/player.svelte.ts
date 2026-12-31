@@ -1,5 +1,5 @@
 // Player controller: position, answers, practice checks, finishing. Mutates the attempt held in state/progress.
-import { baseId, isAnswered, orderItems, withRepeat } from '../../core/attempt'
+import { baseId, fitsItem, isAnswered, orderItems, withRepeat } from '../../core/attempt'
 import { gradeItem, scoreSet, type Answer } from '../../core/grade'
 import { isScored, type Item, type QuizSet } from '../../core/types'
 import type { KindApi } from '../../play/registry'
@@ -25,6 +25,13 @@ export class Player {
     readonly review: boolean,
   ) {
     this.items = orderItems(set, attempt.order)
+    for (const it of this.items) {
+      const a = attempt.answers[it.id]
+      if (!a || fitsItem(it, a)) continue
+      // answered before the item was edited: start it again (a finished attempt keeps its score)
+      delete attempt.answers[it.id]
+      if (!review) delete attempt.scores[it.id]
+    }
   }
 
   get pos(): number {
@@ -105,9 +112,9 @@ export class Player {
   }
 
   /** ← / → on an open flash card marks it instead of turning the page. */
-  swipe(dir: 1 | -1): boolean {
+  swipe(dir: 1 | -1, now = false): boolean {
     if (this.item.kind !== 'flash' || this.locked(this.item.id)) return false
-    this.apis.get(this.item.id)?.swipe?.(dir)
+    this.apis.get(this.item.id)?.swipe?.(dir, now)
     return true
   }
 

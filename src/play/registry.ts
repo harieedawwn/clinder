@@ -34,8 +34,8 @@ export interface KindProps<I extends Item = Item> {
 /** Exports a kind component may offer to the player (keyboard 1–9). */
 export interface KindApi {
   choose?: (n: number) => void
-  /** ← / → on a card: chưa nhớ / nhớ. */
-  swipe?: (dir: 1 | -1) => void
+  /** ← / → or a swipe on a card: chưa nhớ / nhớ. `now` = move on at once. */
+  swipe?: (dir: 1 | -1, now?: boolean) => void
 }
 
 // Props are contravariant in `item`, so the map stores components loosely; each one types its own item.

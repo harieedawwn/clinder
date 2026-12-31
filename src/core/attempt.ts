@@ -87,6 +87,39 @@ export function groupTray(item: GroupItem, seed: number): [number, number][] {
   return shuffle(all, seedFrom(`${seed}:tray:${item.id}`))
 }
 
+/**
+ * Whether a stored answer still has the shape of its item. A set edited after the attempt keeps the item id
+ * (it comes from the kind, prompt and first entry) while options, pairs or groups may have changed.
+ */
+export function fitsItem(item: Item, answer: Answer): boolean {
+  const within = (xs: readonly number[], n: number) => xs.every((x) => x >= 0 && x < n)
+  switch (answer.kind) {
+    case 'mcq':
+      return item.kind === 'mcq' && within(answer.picks, item.options.length)
+    case 'tf':
+      return item.kind === 'tf' && answer.marks.length === item.statements.length
+    case 'short':
+      return item.kind === 'short'
+    case 'cloze':
+      return item.kind === 'cloze' && answer.blanks.length === item.segments.filter((s) => s.t === 'blank').length
+    case 'match':
+      return item.kind === 'match' && answer.rights.length === item.pairs.length
+    case 'order':
+      return item.kind === 'order' && answer.sequence.length === item.items.length && within(answer.sequence, item.items.length)
+    case 'group':
+      return (
+        item.kind === 'group' &&
+        answer.placements.length === item.groups.length &&
+        answer.placements.every((row, g) => row.length === item.groups[g].items.length && row.every((x) => x === null || x < item.groups.length))
+      )
+    case 'spot':
+      return item.kind === 'spot' && within(answer.picks, item.segments.length)
+    case 'flash':
+    case 'essay':
+      return item.kind === answer.kind
+  }
+}
+
 /** True when the learner gave any input. */
 export function isAnswered(answer: Answer | undefined): boolean {
   if (!answer) return false

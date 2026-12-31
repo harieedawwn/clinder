@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bankWords, buildOrder, isAnswered, kindCounts, optionOrder, sectionCounts, sectionScores, selectItems, type Selection, baseId, orderItems, withRepeat } from './attempt'
+import { bankWords, buildOrder, isAnswered, kindCounts, optionOrder, sectionCounts, sectionScores, selectItems, type Selection, baseId, orderItems, withRepeat, fitsItem } from './attempt'
 import { parse } from './parse'
 import type { ClozeItem, Kind } from './types'
 
@@ -146,5 +146,28 @@ describe('forgotten cards', () => {
     const items = orderItems(set, withRepeat([id], id, true))
     expect(items.map((i) => i.id)).toEqual([id, `${id}~2`])
     expect(items[1]).toMatchObject({ kind: 'flash', back: 'B' })
+  })
+})
+
+describe('fitsItem (answers saved before the set was edited)', () => {
+  const src = (order: string, groups: string) => `# t\n--- order\nXếp\n- a\n${order}\n--- group\nPhân loại\n[A]\n- x\n${groups}\n`
+  const items = parse(src('- b', '[B]\n- y')).set.items
+  const edited = parse(src('- b\n- c', '[B]\n- y\n[C]\n- z')).set.items
+
+  it('keeps ids while the shape changes', () => {
+    expect(edited.map((i) => i.id)).toEqual(items.map((i) => i.id))
+  })
+
+  it('drops answers whose shape no longer matches', () => {
+    const order = { kind: 'order', sequence: [1, 0] } as const
+    const group = { kind: 'group', placements: [[0], [1]] } as const
+    const a = { kind: 'order' as const, sequence: [...order.sequence] }
+    const b = { kind: 'group' as const, placements: group.placements.map((r) => [...r]) }
+    expect(fitsItem(items[0], a)).toBe(true)
+    expect(fitsItem(items[1], b)).toBe(true)
+    expect(fitsItem(edited[0], a)).toBe(false)
+    expect(fitsItem(edited[1], b)).toBe(false)
+    expect(fitsItem(items[0], b)).toBe(false)
+    expect(fitsItem(items[0], { kind: 'order', sequence: [5, 0] })).toBe(false)
   })
 })

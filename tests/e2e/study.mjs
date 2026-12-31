@@ -118,6 +118,48 @@ await page.waitForURL(/result/)
 await page.getByText('Nhớ 2/2 thẻ').first().waitFor({ timeout: 5000 }).catch(() => {})
 check('both cards end remembered', (await page.locator('.result').innerText()).includes('Nhớ 2/2 thẻ'))
 
+// Card stack: a finger drag turns a question card, a short one springs back; only one card stays mounted.
+await openSet()
+await page.getByRole('button', { name: 'Bắt đầu' }).last().click()
+await page.locator('.deck .opts').first().waitFor()
+await page.waitForTimeout(600)
+const drag = async (dx) => {
+  const b = await page.locator('.deck .count').last().boundingBox()
+  const x = 180 - dx / 2
+  const y = b.y + 6
+  const touch = (type, tx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: tx === null ? [] : [{ x: tx, y }] })
+  await touch('touchStart', x)
+  for (let i = 1; i <= 6; i++) {
+    await touch('touchMove', x + (dx * i) / 6)
+    await page.waitForTimeout(40)
+  }
+  await noScroll('dragging a card')
+  await touch('touchEnd', null)
+  await page.waitForTimeout(700)
+}
+const at = async () => (await count()).split(' ')[0]
+await drag(-40)
+check('a short drag springs back', (await at()) === '1', await count())
+await drag(-200)
+check('drag left turns to the next card', (await at()) === '2', await count())
+await drag(200)
+check('drag right brings the previous card back', (await at()) === '1', await count())
+check('one card mounted', (await page.locator('.deck .slot').count()) === 1)
+
+// A set edited after the attempt: Xem lại says so instead of going blank.
+await seed(page, url, 'e2e-stale', mcqSource(2))
+await page.evaluate(async () => {
+  const db = await new Promise((ok) => { const r = indexedDB.open('keyval-store'); r.onsuccess = () => ok(r.result) })
+  const last = { id: 'a', mode: 'practice', seed: 1, order: ['gone1', 'gone2'], pos: 1, answers: {}, scores: {}, startedAt: 1, finishedAt: 2, percent: 50 }
+  const t = db.transaction('keyval', 'readwrite')
+  t.objectStore('keyval').put({ current: null, last, history: [], results: {}, mastery: {} }, 'prog:e2e-stale')
+  await new Promise((ok) => (t.oncomplete = ok))
+})
+await page.goto(`${url}#/review/e2e-stale`)
+await page.reload()
+await page.getByText('Bộ đã được sửa sau lượt làm đó').waitFor({ timeout: 5000 }).catch(() => {})
+check('stale review explains itself', (await page.getByText('Bộ đã được sửa').count()) === 1)
+
 check('no console errors', errors.length === 0, errors.join('\n'))
 await browser.close()
 srv.close()

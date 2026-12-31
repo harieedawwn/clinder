@@ -25,7 +25,6 @@
   const score = $derived(player.shown(item.id))
   const reveal = $derived(score !== undefined)
   const verdict = $derived(score === undefined ? '' : score === 1 ? 'Đúng' : score === 0 ? 'Sai' : 'Đúng một phần')
-  const behind = $derived(Math.min(2, player.items.length - 1 - player.pos))
   let hint = $state(false)
   let explain = $state(false)
 
@@ -36,7 +35,7 @@
   }
 </script>
 
-<IndexCard class={behind > 1 ? 'stack' : behind === 1 ? 'stack stack-1' : ''} aria-label="Câu {player.pos + 1}">
+<IndexCard aria-label="Câu {player.pos + 1}">
 <article class="inner">
   <p class="count num">{player.pos + 1} / {player.items.length}</p>
   {#if note}<Note item={note} />{/if}

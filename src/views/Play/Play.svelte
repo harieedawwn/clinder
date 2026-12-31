@@ -20,8 +20,14 @@
 
   let { id, review = false }: { id: string; review?: boolean } = $props()
 
+  const PROBLEMS = {
+    missing: 'Không tìm thấy bộ câu hỏi này trên máy.',
+    empty: 'Bộ này chưa có câu hỏi để luyện tập.',
+    stale: 'Bộ đã được sửa sau lượt làm đó. Hãy làm lại từ thư viện.',
+  }
+
   let player = $state<Player | null>(null)
-  let problem = $state<'' | 'missing' | 'empty'>('')
+  let problem = $state<'' | 'missing' | 'empty' | 'stale'>('')
   let gridOpen = $state(false)
   let confirmOpen = $state(false)
 
@@ -43,14 +49,18 @@
       if (!data.last) return go(`/result/${setId}`)
       if (data.last.order.some(isMindCard)) set = withMindCards(base)
       data.last.pos = 0
-      player = new Player(setId, set, data.last, true)
+      const past = new Player(setId, set, data.last, true)
+      // every question was rewritten since: there is nothing left to show
+      if (!past.items.length) return void (problem = 'stale')
+      player = past
       return
     }
     let attempt: Attempt | null = data.current
     if (attempt && !startOptions.fresh) {
       if (attempt.order.some(isMindCard)) set = withMindCards(base)
-      if (new Player(setId, set, attempt, false).items.length) {
-        player = new Player(setId, set, attempt, false)
+      const resumed = new Player(setId, set, attempt, false)
+      if (resumed.items.length) {
+        player = resumed
         return
       }
     }
@@ -148,12 +158,14 @@
   <SubmitSheet bind:open={confirmOpen} left={player.unanswered()} label={player.practice ? 'Xong' : 'Nộp bài'} onconfirm={finish} />
 {:else if problem}
   <section class="play empty">
-    <p>{problem === 'missing' ? 'Không tìm thấy bộ câu hỏi này trên máy.' : 'Bộ này chưa có câu hỏi để luyện tập.'}</p>
+    <p>{PROBLEMS[problem]}</p>
     <Button icon="back" onclick={() => go('/')}>Thư viện</Button>
   </section>
 {/if}
 
 <style>
+  /* A card dragged or flying sideways never widens the page. */
+  :global(main:has(> .play)) { overflow-x: clip; }
   .play {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 680px; margin: 0 auto;
     padding: 0 max(16px, var(--safe-r)) 0 max(16px, var(--safe-l));

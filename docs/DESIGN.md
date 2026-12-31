@@ -48,7 +48,7 @@ Tokens in `styles/motion.css`. No idle animation. The six signature moves:
 1. Set card morphs into the picker sheet (View Transition, `lib/vt.ts`).
 2. Mode tile blooms into the session (`lib/motion.ts`).
 3. Choosing an answer: ink spreads from the tap and fills the row.
-4. Next question: the old card turns away like a sheet, the new one lands a beat later (`views/Play/deal.ts`).
+4. Next question: the study screen is a stack (two bare surfaces peek above). The top card flies off (finger drag or button), the one below rises; Câu trước brings the card back from the left (`views/Play/Deck.svelte`, `deal.ts`).
 5. Theme switch: a circle from the toggle.
 6. Result: the score rolls like an odometer; wrong questions are dealt in.
 Everything else: press .97, sheets on a drawer curve, wrong answer shakes once, lists with FLIP.

@@ -43,6 +43,7 @@ export function drag(node: HTMLElement, initial: DragOptions) {
     handleEl.removeEventListener('pointerdown', down)
     handleEl = next
     handleEl.style.touchAction = 'none'
+    handleEl.dataset.noswipe = '' // the card stack leaves this pointer alone
     handleEl.addEventListener('pointerdown', down)
   }
 

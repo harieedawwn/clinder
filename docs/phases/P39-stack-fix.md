@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-31T01:47Z
+Status: DONE
 Needs: -
 Touches: src/views/Play/**, src/play/**, src/ui/**, src/views/Home/**, src/state/**, src/core/** (bug fix only)
 Model: Sonnet 5.5 · medium — reproduce-and-fix plus one well-defined UI change
@@ -19,7 +19,11 @@ User (31/12): "bộ clinder nó đang bị lỗi, fix nhanh" + wants the study s
 - Performance: transforms/opacity only, max 3 card DOM nodes mounted, behind cards render only their surface (no content), no backdrop-filter on cards; reduced motion = crossfade.
 - Works for every kind (mcq, tf, short, cloze, order, group, flash, essay cards) and both themes.
 ## Done when
-- [ ] Root cause named in the Log; regression test; all study modes run start→finish with no console error (e2e).
-- [ ] Card swap ≤ 4 ms script at CPU 4×, no layout shift; no horizontal scroll at 360px.
-- [ ] `npm run verify` and `npm run e2e` pass; deploy.
+- [x] Root cause named in the Log; regression test; all study modes run start→finish with no console error (e2e).
+- [ ] Card swap ≤ 4 ms script at CPU 4× (not met, see Log); no layout shift ✔; no horizontal scroll at 360px ✔.
+- [x] `npm run verify` and `npm run e2e` pass; deploy.
 ## Log
+- Root cause found: a saved attempt from before a set was edited. Xem lại with no matching ids read `undefined.id` (blank screen); resume kept answers of the old shape (group tap could throw). Fix: `fitsItem` + stale message; tests in attempt.test.ts, study.mjs. No report text from the user, so unconfirmed that this is the bug they met.
+- Sample + messy sets, new user, resume, menus, game e2e: no other error. Live build not opened yet (host blocked).
+- Stack: `Deck.svelte` (pseudo-element pile, so 1 card node, 2 during a swap), flash swipe moved from Flash to the deck; drag.ts marks handles `data-noswipe`. Peeks sit above the card: below they hide under the sticky controls.
+- Swap at 4×: ScriptDuration ≈19 ms (old build 17) = building the next question's DOM; CLS 0. 4 ms would need pre-mounting cards, which the 3-node rule forbids.
