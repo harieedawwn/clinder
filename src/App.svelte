@@ -31,7 +31,7 @@
 
   let Editor = $state<Component<{ id?: string }> | null>(null)
   $effect(() => {
-    if ((router.route.name === 'new' || router.route.name === 'edit') && !Editor) void import('./views/Editor/Editor.svelte').then((m) => (Editor = m.default))
+    if ((router.route.name === 'new' || router.route.name === 'edit') && !Editor) void import('./views/Editor/Editor.svelte').then((m) => (Editor = m.default)).catch(() => partMissing('màn hình này'))
   })
 
   // Rarely-first views load on demand to keep the initial JS small.
@@ -43,11 +43,11 @@
   let Shared = $state<Lazy>(null)
   $effect(() => {
     const n = router.route.name
-    if ((n === 'play' || n === 'review') && !Play) void import('./views/Play/Play.svelte').then((m) => (Play = m.default))
-    else if (n === 'result' && !Result) void import('./views/Result/Result.svelte').then((m) => (Result = m.default))
-    else if (n === 'key' && !Key) void import('./views/Key/Key.svelte').then((m) => (Key = m.default))
-    else if (n === 'read' && !Read) void import('./views/Read/Read.svelte').then((m) => (Read = m.default))
-    else if (n === 'shared' && !Shared) void import('./views/Shared/Shared.svelte').then((m) => (Shared = m.default))
+    if ((n === 'play' || n === 'review') && !Play) void import('./views/Play/Play.svelte').then((m) => (Play = m.default)).catch(() => partMissing('màn hình này'))
+    else if (n === 'result' && !Result) void import('./views/Result/Result.svelte').then((m) => (Result = m.default)).catch(() => partMissing('màn hình này'))
+    else if (n === 'key' && !Key) void import('./views/Key/Key.svelte').then((m) => (Key = m.default)).catch(() => partMissing('màn hình này'))
+    else if (n === 'read' && !Read) void import('./views/Read/Read.svelte').then((m) => (Read = m.default)).catch(() => partMissing('màn hình này'))
+    else if (n === 'shared' && !Shared) void import('./views/Shared/Shared.svelte').then((m) => (Shared = m.default)).catch(() => partMissing('màn hình này'))
   })
 
   let DigRun = $state<Component<{ id?: string }> | null>(null)
